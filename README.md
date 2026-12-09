@@ -95,6 +95,8 @@ Use [CITATION.cff](CITATION.cff) and cite the relevant [Dataverse release](https
 
 Code is [MIT licensed](LICENSE). News text, abstracts, and archived pages retain their owners' rights; a code license does not grant rights to those materials. The [Dataverse DOI record](https://api.datacite.org/dois/10.7910/DVN/Q2KIES) specifies CC0 1.0 for the deposit. Consult the release for access conditions.
 
+<!-- adjacent:start -->
+
 ## Adjacent Repositories
 
 - [notnews/msnbc_transcripts](https://github.com/notnews/msnbc_transcripts) — MSNBC Transcripts: 2008--2022
@@ -102,6 +104,8 @@ Code is [MIT licensed](LICENSE). News text, abstracts, and archived pages retain
 - [notnews/stanford_tv_news](https://github.com/notnews/stanford_tv_news) — Stanford Cable TV News Dataset
 - [notnews/nbc_transcripts](https://github.com/notnews/nbc_transcripts) — NBC-hosted MSNBC transcripts 2008--2014
 - [notnews/archive_news_cc](https://github.com/notnews/archive_news_cc) — Closed Caption Transcripts of News Videos from archive.org 2014--2023
+
+<!-- adjacent:end -->
 
 ## Maintenance
 
