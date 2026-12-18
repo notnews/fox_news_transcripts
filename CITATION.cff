@@ -1,9 +1,10 @@
 cff-version: 1.2.0
-message: Cite the versioned Dataverse release when using these data. The repository contains the collection and
+message: Cite the versioned Zenodo release when using these data. The repository contains the collection and
   conversion code.
-title: Fox News Transcripts 2003--2025
+title: "Fox News Transcripts, 2003–2024: Broadcast Dialogue and Coverage"
+doi: 10.5281/zenodo.25396628
 type: dataset
-version: '2.1'
+version: '3.0'
 authors:
 - family-names: Sood
   given-names: Gaurav
@@ -12,7 +13,6 @@ identifiers:
 - type: doi
   value: 10.7910/DVN/Q2KIES
   description: URL list, extracted text and raw HTML on Harvard Dataverse.
-license: CC0-1.0
 keywords:
 - Fox News
 - transcripts

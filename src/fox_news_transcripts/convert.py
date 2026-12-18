@@ -18,6 +18,8 @@ from typing import TYPE_CHECKING, Any
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from fox_news_transcripts.parsers import kind_from_url, uid_from_url
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -90,24 +92,27 @@ def rows_from_legacy(urls_csv: Path, text_dir: Path) -> list[dict[str, Any]]:
     import gzip
 
     opener = gzip.open if urls_csv.suffix == ".gz" else open
+    options = {"encoding": "utf-8", "newline": ""}
     records = []
-    with opener(urls_csv, "rt", encoding="utf-8", newline="") as handle:  # type: ignore[operator]
-        for row in csv.DictReader(handle):
+    with opener(urls_csv, "rt", **options) as handle:  # type: ignore[operator]
+        rows = list(csv.DictReader(handle))
+        counts = Counter(uid_from_url(row["url"]) for row in rows if row.get("url"))
+        for row in rows:
             url = _blank_to_none(row.get("url"))
             if not url:
                 continue
-            uid = url.rstrip("/").rsplit("/", 1)[-1]
+            uid = uid_from_url(url)
             txt = text_dir / f"{uid}.txt"
             text = (
                 txt.read_text(encoding="utf-8", errors="replace")
-                if txt.exists()
+                if counts[uid] == 1 and txt.is_file()
                 else None
             )
             records.append(
                 {
                     "url": url,
                     "uid": uid,
-                    "kind": "video" if "/video/" in url else "transcript",
+                    "kind": kind_from_url(url),
                     "title": _blank_to_none(row.get("title")),
                     "dek": _blank_to_none(row.get("description")),
                     "published_at": _dt(row.get("publicationDate")),

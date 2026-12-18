@@ -1,20 +1,25 @@
-# Fox News Transcripts 2003–2025
+# Fox News Transcripts
 
-[![Data](https://img.shields.io/badge/data-Dataverse-blue)](https://doi.org/10.7910/DVN/Q2KIES)
+[![Data](https://img.shields.io/badge/data-Zenodo-blue)](https://doi.org/10.5281/zenodo.25396628)
 [![Code license](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-Discovery, scraping, and conversion tools for Fox News transcript pages. Search results can also contain video pages; the new transcript collector excludes those URLs.
+[Version 3.0 on Zenodo](https://doi.org/10.5281/zenodo.25396628) contains 22,423 broadcast dialogue texts published from 2003 through 2024. Start with `transcripts.parquet` and the [data dictionary](audit/build.md). Research access is restricted.
+
+A text may be an interview, segment or longer program. Only 27 texts qualified in 2023 and 20 in 2024. No 2025 page qualified. The mix changes across years, so annual comparisons need show and coverage checks.
 
 ## Data
 
 | Release | Files | Coverage | Count | DOI |
 |---|---|---|---|---|
-| Earlier collection | Parsed transcripts and raw HTML | 2003 onward | Approximately 24k, historical README claim | [Q2KIES](https://doi.org/10.7910/DVN/Q2KIES) |
-| 2025 collection | `foxnews-transcript-urls-2025.csv.gz`, `fnc_transcripts_text_2025` text archive, raw HTML | 2003–2025 | See Dataverse; the old year table mixes discovery results and cannot establish transcript counts | [Q2KIES](https://doi.org/10.7910/DVN/Q2KIES) |
+| Combined V3 | Dialogue, related pages, manifest, broadcast index and separate caption sample | 2003–2024 | 22,423 dialogue pages | [Zenodo](https://doi.org/10.5281/zenodo.25396628) |
+| Earlier collection | Parsed transcripts and raw HTML | 2003 onward | 24,530 indexed URLs | [Q2KIES](https://doi.org/10.7910/DVN/Q2KIES) |
+| 2025 collection | `foxnews-transcript-urls-2025.csv.gz`, `fnc_transcripts_text_2025` text archive, raw HTML | 2003–2025 | 87,618 indexed URLs | [Q2KIES](https://doi.org/10.7910/DVN/Q2KIES) |
 
-Counts describe the releases or local files identified above. Dataverse metadata requests returned HTTP 403 on 2026-09-10, so historical release counts could not all be reverified.
+Both V2 indexes include articles as well as transcripts. The counts describe distinct URLs within each collection. See the [release audit](audit/README.md) and [original scraper reconstruction](audit/provenance.md).
 
-## Column dictionary
+For broadcast dialogue, use the [combined corpus build](audit/build.md). It keeps partial transcripts, separates commentary and articles, and records exclusions by URL. The legacy conversion below classifies paths only. Use the combined build for content-based selection.
+
+## Raw collector columns
 
 | Columns | Type | Description |
 |---|---|---|
@@ -31,12 +36,13 @@ Scrape JSONL also carries modification/fetch times and the resolved `source_url`
 
 Category discovery alone may be capped by the source; show-tag queries broaden coverage but do not prove completeness. Discovery retains the API category so mixed source kinds can be inspected. Repeated result pages cause an error rather than an endless loop. The collector skips non-transcript URLs, and empty or unrecognized transcript pages remain failures eligible for retry.
 
-Historical text files join on the URL's final path segment. Publication dates can differ from dates in episode headlines. Preserve those distinctions in downstream analysis. The 2025 full corpus is not present locally and has not been reconverted.
+Historical text files join on the URL's final path segment. Publication dates can differ from dates in episode headlines. Preserve those distinctions in downstream analysis. The combined build reads both original text archives and keeps Internet Archive captions separate.
 
 ## Collection methods
 
 | Era | Method |
 |---|---|
+| Combined V3 | Reconcile both indexes, screen text for dialogue and link possible recordings |
 | Earlier collection | Discover transcript links and download HTML |
 | 2025 | Article-search category plus show-tag queries; HTML-to-text notebooks |
 | From 2026-09-10 | Streaming discovery checkpoint, bounded transcript fetches, raw gzip HTML, pure parsing and typed Parquet |
@@ -89,7 +95,7 @@ Run the relevant parser tests after code changes.
 
 ## Citation
 
-Use [CITATION.cff](CITATION.cff) and cite the relevant [Dataverse release](https://doi.org/10.7910/DVN/Q2KIES), including its version and DOI.
+Use [CITATION.cff](CITATION.cff) for the combined collection. Cite [Harvard Dataverse V2.1](https://doi.org/10.7910/DVN/Q2KIES) for historical files.
 
 ## License
 

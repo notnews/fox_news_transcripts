@@ -84,7 +84,7 @@ def _json_ld(soup: BeautifulSoup) -> dict[str, Any]:
 
 
 def uid_from_url(url: str) -> str:
-    """Last path segment, which Fox keeps unique per article."""
+    """Last path segment. Different URL paths can share a filename."""
     return urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
 
 
@@ -93,7 +93,7 @@ def kind_from_url(url: str) -> str:
     path = urlsplit(url).path
     if "/video/" in path:
         return "video"
-    if "/transcript" in path:
+    if path.startswith("/transcript/"):
         return "transcript"
     return "article"
 
@@ -120,7 +120,9 @@ def parse_transcript(
     dek = None
     lines: list[str] = []
     if isinstance(body, Tag):
-        paragraphs = body.find_all("p")
+        paragraphs = [
+            p for p in body.find_all("p") if not p.find_parent(class_="caption")
+        ]
         has_notice = any(
             RUSH_NOTICE.match(p.get_text(" ", strip=True)) for p in paragraphs
         )

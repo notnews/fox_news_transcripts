@@ -73,3 +73,18 @@ def test_first_speaker_is_preserved_without_intro_notice():
     row = parsers.parse_transcript(page, URL)
     assert row.text.startswith("HOST: First sentence.")
     assert row.dek is None
+
+
+def test_legacy_article_and_shared_filename(tmp_path):
+    source = tmp_path / "urls.csv"
+    source.write_text("url\n/media/abc\n/transcript/abc\n/opinion/def\n")
+    (tmp_path / "abc.txt").write_text("Ambiguous")
+    (tmp_path / "def.txt").write_text("Opinion")
+    rows = convert.rows_from_legacy(source, tmp_path)
+    assert [row["kind"] for row in rows] == ["article", "transcript", "article"]
+    assert [row["text"] for row in rows] == [None, None, "Opinion"]
+
+
+def test_caption_is_not_dialogue():
+    page = '<div class="article-body"><div class="caption"><p>Promo</p></div></div>'
+    assert parsers.parse_transcript(page, URL).text == ""
