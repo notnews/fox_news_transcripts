@@ -85,12 +85,15 @@ def export():
         CREATE VIEW classified AS SELECT c.*,m.parent,m.fraction,
           coalesce(m.reason,c.kind) AS decision,
           regexp_extract(tag,'/category/shows/([^/]+)',1) AS show_tag,
-          words>=5000 AS long_page
+          words>=5000 AS long_page,
+          CAST(left(published,10) AS DATE)-air_date AS publication_lag_days
         FROM candidates c LEFT JOIN matches m USING(url);
         COPY (SELECT * FROM classified WHERE decision='dialogue'
               ORDER BY air_date,url)
           TO 'data/pile/transcripts.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
-        COPY (SELECT * FROM classified WHERE decision!='dialogue'
+        COPY (SELECT * FROM classified WHERE decision='recap' ORDER BY published,url)
+          TO 'data/pile/recaps.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
+        COPY (SELECT * FROM classified WHERE decision NOT IN ('dialogue','recap')
               ORDER BY decision,url)
           TO 'data/pile/additional.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
         COPY (SELECT s.*,CASE WHEN status!='usable' THEN status

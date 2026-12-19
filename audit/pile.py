@@ -20,6 +20,9 @@ NOTICE = re.compile(
     r"(?:(rush|partial|full|complete) )?transcript\b",
     re.IGNORECASE,
 )
+SHORT_DATE = re.compile(
+    r"\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.? (\d{1,2}, \d{4})\b"
+)
 DATE = re.compile(r"\b([A-Z][a-z]+ \d{1,2}, \d{4})\b")
 FOOT = re.compile(
     r"(?im)<?(?:copy: *)?content and\s+programming copyright"
@@ -37,6 +40,17 @@ BAD = re.compile(
     r"(?i)^(?:watch |read |click |video:|copyright|disclaimer|update:"
     r"|copy:|source:|note:|advertisement)"
 )
+# Fox varies its notice wording. Require a known transcript type and
+# an explicit source preposition before accepting a nonstandard opening.
+VARIANT = re.compile(
+    r"^.{0,65}?\b(rush(?:ed)?|partial|full) transcript (?:from|of)\b", re.IGNORECASE
+)
+RECAP = re.compile(
+    r"cost of freedom recap.{0,500}?must take responsibility for their own "
+    r"investment decisions\b\.?",
+    re.IGNORECASE | re.DOTALL,
+)
+
 MONO = (
     "gregs-monologue",
     "talking-points",
@@ -58,11 +72,25 @@ def clean(raw, path, tag):
     text = re.sub(r"[ \t\xa0]+", " ", raw).strip()
     text = re.sub(r"\n+: ", ": ", text)
     notice = NOTICE.match(" ".join(text[:300].split()))
+    if path == "transcript" and not notice:
+        notice = VARIANT.match(" ".join(text[:300].split()))
     fallback = "review" if path == "transcript" else "other"
     if any(t in tag for t in MONO):
         fallback = "commentary"
     foot = FOOT.search(text, max(0, len(text) - 1800))
     body = text[: foot.start()].strip() if foot else text
+    if "/shows/cost-of-freedom" in tag and (warning := RECAP.search(body[:700])):
+        recap = body[warning.end() :].strip()
+        labels = {m[0] for m in TURN.finditer(recap) if not BAD.match(m[0])}
+        if len(labels) >= 2 and len(recap.split()) >= 40:
+            return (
+                "recap",
+                recap,
+                body[: warning.end()],
+                text[len(body) :].strip(),
+                None,
+                None,
+            )
     matches = (m for m in TURN.finditer(body) if not BAD.match(m[0]))
     turns = list(islice(matches, 2))
     # Some Cavuto interviews have no notice. Require corroboration from
@@ -76,11 +104,20 @@ def clean(raw, path, tag):
         and len(re.findall(r"(?m)^CAVUTO:", body)) >= 2
         and any(not t[0].startswith(("NEIL CAVUTO", "CAVUTO")) for t in turns)
     )
-    if not (notice or interview) or len(turns) < 2 or turns[0].start() > 650:
+    if not (notice or interview) or len(turns) < 2:
         return (fallback, raw, "", "", None, None)
     first = turns[0].start()
     # The opening can contain spoken words before the first labeled speaker.
     end = re.search(r"(?i)may be updated\s*\.", body[:first])
+    # Late labels can follow a host's unlabeled opening. Keep the speech
+    # only when the notice has an unambiguous end and labels vary.
+    if first > 650 and (
+        not notice
+        or not end
+        or end.end() > 400
+        or not any(m[0] != turns[0][0] for m in turns[1:] + list(matches))
+    ):
+        return (fallback, raw, "", "", None, None)
     if end and notice:
         first = end.end()
         ad = re.match(
@@ -93,20 +130,25 @@ def clean(raw, path, tag):
     speech = body[first:].strip()
     if len(speech.split()) < 40:
         return ("review", raw, "", "", None, None)
-    found = DATE.search(" ".join(prefix.split()))
+    intro = " ".join(prefix.split())
+    found = DATE.search(intro)
     day = None
-    if found:
-        try:
+    try:
+        if found:
             day = datetime.strptime(found[1], "%B %d, %Y").replace(tzinfo=UTC).date()
-        except ValueError:
-            day = None
+        elif short := SHORT_DATE.search(intro):
+            stamp = f"{short[1][:3]} {short[2]}"
+            day = datetime.strptime(stamp, "%b %d, %Y").replace(tzinfo=UTC).date()
+    except ValueError:
+        day = None
+    label = (notice[1] or "unspecified").lower() if notice else None
     return (
         "dialogue",
         speech,
         prefix,
         text[len(body) :].strip(),
         day,
-        (notice[1] or "unspecified").lower() if notice else None,
+        "rush" if label == "rushed" else label,
     )
 
 
@@ -141,7 +183,7 @@ def records(db):
         path = url.split("/")[1]
         raw = zlib.decompress(blob).decode()
         kind, text, head, tail, day, notice = clean(raw, path, tag)
-        evidence = None
+        evidence = "fox_recap" if kind == "recap" else None
         if kind == "dialogue":
             evidence = "fox_notice" if notice else "cavuto_interview"
         yield {

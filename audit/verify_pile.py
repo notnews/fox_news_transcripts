@@ -31,7 +31,7 @@ def main():
     require(not expected, "Unaccounted source rows")
     unique = set()
     decisions = {}
-    for file in ["transcripts", "additional"]:
+    for file in ["transcripts", "additional", "recaps"]:
         source = pq.ParquetFile(ROOT / (file + ".parquet"))
         for batch in source.iter_batches(batch_size=256):
             for r in batch.to_pylist():
@@ -45,6 +45,15 @@ def main():
                 key = hashlib.sha256(" ".join(words).encode()).hexdigest()
                 require(key == r["text_id"], url)
                 decisions[url] = r["decision"]
+                if file == "recaps":
+                    require(
+                        r["decision"] == "recap" and r["show_tag"] == "cost-of-freedom",
+                        url,
+                    )
+                    require("cost of freedom recap" in r["prefix"].lower(), url)
+                    require(
+                        "must take responsibility" not in r["text"][:250].lower(), url
+                    )
                 if file == "transcripts":
                     require(r["decision"] == "dialogue", url)
                     require(key not in unique, url)
@@ -58,6 +67,11 @@ def main():
     require(not selected, "Lost candidate pages")
     dialogue = "dialogue"
     controls = {
+        (
+            "/transcript/bret-baier-on-the-death-of-justice-ginsburg-"
+            "she-was-quite-a-figure"
+        ): dialogue,
+        "/transcript/160-billion-a-year-to-comply-with-irs": "recap",
         "/media/laura-biden-is-spiraling-downward": "other",
         "/transcript/gutfelds-lessons-from-the-bachelorette": "commentary",
         "/transcript/trump-clinton-getting-fair-and-balanced-media-coverage": dialogue,

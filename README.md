@@ -1,21 +1,25 @@
 # Fox News Transcripts
 
-[![Data](https://img.shields.io/badge/data-Zenodo-blue)](https://doi.org/10.5281/zenodo.25396628)
+[![Data](https://img.shields.io/badge/data-Zenodo-blue)](https://doi.org/10.5281/zenodo.25403767)
 [![Code license](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-**[Request Fox News Transcripts V3.0 on Zenodo](https://doi.org/10.5281/zenodo.25396628)**. Sign in and describe your research project to request restricted access. Cite [doi:10.5281/zenodo.25396628](https://doi.org/10.5281/zenodo.25396628).
+**[Request Fox News Transcripts V3.1 on Zenodo](https://doi.org/10.5281/zenodo.25403767)**. Sign in and describe your research project to request restricted access. Cite [doi:10.5281/zenodo.25403767](https://doi.org/10.5281/zenodo.25403767).
 
-Start with `transcripts.parquet`. Each row is one distinct web text containing broadcast dialogue. The 22,423 texts published in 2003–2024 include interviews, segments and longer programs. Filter to `evidence = 'fox_notice'` for the 22,319 with an explicit transcript notice. Keep `air_date` separate from the web publication timestamp.
+Start with `dialogue.parquet` for text analysis. It has 22,467 screened web texts (86,594,830 words) published in 2003–2024. A row may cover an interview, segment or longer program. Use `notice_show` for the program in the transcript notice and `comparison` to check agreement with the Fox tag. Leave unresolved shows and dates missing. For a stricter sample, select `evidence = 'fox_notice'` (22,363 texts).
+
+Use `transcripts.parquet` for the broader 22,503-page collection. The screen sets aside 36 pages with repeated material, large overlaps or a rights footer. It also removes standalone website prompts and repeated notices. See `screen.csv` for every decision. Keep `recaps.parquet` and broadcast captions separate from web dialogue.
+
+Compared with [V3.0](https://doi.org/10.5281/zenodo.25396628), V3.1 adds 80 transcripts and fills 384 air dates. The inclusive table preserves every V3.0 dialogue text. See `changes.csv` for the URL-level comparison. Use `recaps.parquet` separately for 1,293 edited Cost of Freedom pages. The caption supplement covers Stanford weekday recordings of The Five at 5 p.m. Eastern from 2011 through August 2024 and its 2017 move to 9 p.m. A separate sample checks 19 other programs. Consult `caption_quality.csv` before using either sample.
 
 The Harvard Dataverse files are historical inputs for replication. Their text archives also contain articles and commentary. For new work use Zenodo, where `additional.parquet` keeps those pages separate and `manifest.csv.gz` records how each original row was handled.
 
-Only 27 texts qualified in 2023 and 20 in 2024. No 2025 page qualified. Read the [data dictionary](audit/build.md) and [V3 validity checks](audit/validity.md) before comparing years.
+Only 27 website texts qualified in 2023 and 20 in 2024. No 2025 page qualified. Read the [data dictionary](audit/build.md) and [V3.1 validity checks](audit/validity.md) before comparing years.
 
 ## Data
 
 | Release | Files | Coverage | Count | DOI |
 |---|---|---|---|---|
-| Combined V3 | Dialogue, related pages, manifest, broadcast index and separate caption sample | 2003–2024 | 22,423 dialogue pages | [Zenodo](https://doi.org/10.5281/zenodo.25396628) |
+| Combined V3.1 | Dialogue, recaps, related pages, manifest, broadcast index and separate caption sample | 2003–2024 | 22,467 screened texts | [Zenodo](https://doi.org/10.5281/zenodo.25403767) |
 | Earlier collection | Parsed transcripts and raw HTML | 2003 onward | 24,530 indexed URLs | [Q2KIES](https://doi.org/10.7910/DVN/Q2KIES) |
 | 2025 collection | `foxnews-transcript-urls-2025.csv.gz`, `fnc_transcripts_text_2025` text archive, raw HTML | 2003–2025 | 87,618 indexed URLs | [Q2KIES](https://doi.org/10.7910/DVN/Q2KIES) |
 
@@ -46,7 +50,7 @@ Historical text files join on the URL's final path segment. Publication dates ca
 
 | Era | Method |
 |---|---|
-| Combined V3 | Reconcile both indexes, screen text for dialogue and link possible recordings |
+| Combined V3.1 | Reconcile both indexes, screen text for dialogue and link possible recordings |
 | Earlier collection | Discover transcript links and download HTML |
 | 2025 | Article-search category plus show-tag queries; HTML-to-text notebooks |
 | From 2026-09-10 | Streaming discovery checkpoint, bounded transcript fetches, raw gzip HTML, pure parsing and typed Parquet |

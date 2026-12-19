@@ -1,8 +1,10 @@
-"""Collect supplemental captions for unmatched weekday Five slots, 2016-18."""
+"""Collect weekday Five captions for the regular and 2017 prime-time slots."""
 
+import argparse
 import csv
 import gzip
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -18,9 +20,7 @@ OUT = Path("data/pile")
 
 
 def targets():
-    """Discover only identifiers recorded by Stanford on the missing dates."""
-    with (ROOT / "slots.csv").open() as file:
-        missing = {r["date"] for r in csv.DictReader(file) if r["candidates"] == "0"}
+    """Use broadcast identifiers independently of Fox website availability."""
     with gzip.open(ROOT / "videos.csv.gz", "rt") as file:
         for row in csv.DictReader(file):
             if row["channel"] != "FOXNEWS" or row["show"] != "The Five":
@@ -32,26 +32,59 @@ def targets():
                 .replace(tzinfo=UTC)
                 .astimezone(ZoneInfo("America/New_York"))
             )
-            if str(dt.date()) in missing and dt.strftime("%H%M%S") == "170000":
+            slot = dt.strftime("%H%M%S")
+            if dt.weekday() < 5 and (
+                slot == "170000" or (dt.year == 2017 and slot == "210000")
+            ):
                 yield dt.date(), name
 
 
-def main():
-    """Cache raw pages and retain failures for retry."""
-    session = make_session(timeout=25, retries=1)
-    rows = []
-    for day, name in sorted(set(targets())):
-        path = OUT / "archive" / (name + ".html.gz")
+def path_for(name):
+    """Reject unexpected paths in the external recording list."""
+    if Path(name).name != name or not name.startswith(("FOXNEWS_", "FOXNEWSW_")):
+        raise ValueError(name)
+    return OUT / "archive" / (name + ".html.gz")
+
+
+def collect(items):
+    """Use one session per worker. Failed requests remain eligible for retry."""
+    session = make_session(timeout=30, retries=2)
+    errors = {}
+    for _, name in items:
+        path = path_for(name)
+        if path.exists():
+            continue
         try:
-            if not path.exists():
-                time.sleep(1)
-                write_atomic(path, fetch_details_html(session, name), compress=True)
-            with gzip.open(path) as file:
-                text = parse_captions(file.read())
-            error = None if text else "no snippets"
+            time.sleep(1)
+            write_atomic(path, fetch_details_html(session, name), compress=True)
         except requests.RequestException as exc:
-            error = str(exc)
-            text = ""
+            errors[name] = type(exc).__name__
+    return errors
+
+
+def main():
+    """Cache raw pages first. Build one row per ID including empty results."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--before", type=int, help="Only cache years before this year")
+    args = parser.parse_args()
+    items = sorted(set(targets()))
+    if args.before:
+        items = [item for item in items if item[0].year < args.before]
+    errors = {}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for group in pool.map(collect, [items[::2], items[1::2]]):
+            errors.update(group)
+    if args.before:
+        return
+    rows = []
+    for day, name in items:
+        error = errors.get(name)
+        text = ""
+        if not error:
+            with gzip.open(path_for(name)) as file:
+                text = parse_captions(file.read())
+            if not text:
+                error = "no snippets"
         rows.append(
             {
                 "date": day,
@@ -61,9 +94,11 @@ def main():
                 "error": error,
             }
         )
-    pq.write_table(
-        pa.Table.from_pylist(rows), OUT / "captions.parquet", compression="zstd"
-    )
+    if len({r["identifier"] for r in rows}) != len(rows):
+        raise ValueError("Duplicate recording")
+    tmp = OUT / "captions.part"
+    pq.write_table(pa.Table.from_pylist(rows), tmp, compression="zstd")
+    tmp.replace(OUT / "captions.parquet")
 
 
 if __name__ == "__main__":

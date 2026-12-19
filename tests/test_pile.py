@@ -45,3 +45,39 @@ def test_lowercase_camera_direction():
     raw = 'This is a rush transcript of "The Five." This copy may be updated.\n'
     raw += "DANA PERINO, HOST (on camera): Hello.\nGUEST: " + "word " * 42
     assert clean(raw, "transcript", "")[0] == "dialogue"
+
+
+def test_late_labels_preserve_host_and_require_evidence():
+    intro = "This is a rush transcript from Test, Sept. 5, 2020. May be updated."
+    opening = "Good evening. " * 60
+    result = clean(intro + opening + DIALOGUE, "transcript", "")
+    assert result[1].startswith("Good evening.")
+    assert result[4] == date(2020, 9, 5)
+    for raw in [
+        opening + DIALOGUE,
+        intro + opening + DIALOGUE.replace("Sam Jones", "HOST"),
+    ]:
+        assert clean(raw, "transcript", "")[0] == "review"
+
+
+def test_recap_requires_program_warning_and_speakers():
+    tag = "/category/shows/cost-of-freedom"
+    warning = (
+        "Readers of Cost of Freedom Recap must take responsibility "
+        "for their own investment decisions."
+    )
+    raw = warning + DIALOGUE
+    kind, text, prefix, _, day, _ = clean(raw, "transcript", tag)
+    assert kind == "recap"
+    assert day is None
+    assert prefix == warning
+    assert text == DIALOGUE.strip()
+    assert clean(raw, "transcript", "")[0] == "review"
+    assert clean(warning, "transcript", tag)[0] == "review"
+
+
+def test_variant_and_invalid_calendar_date():
+    raw = "T his is a rush transcript from Test, Feb. 29, 2013." + DIALOGUE
+    kind, _, _, _, day, _ = clean(raw, "transcript", "")
+    assert kind == "dialogue"
+    assert day is None

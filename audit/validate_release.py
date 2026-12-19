@@ -13,12 +13,6 @@ ROOT = Path("data/pile")
 OUT = Path("data/audit")
 
 
-def grams(text):
-    """Five-word phrases ignore punctuation, case and line breaks."""
-    tokens = re.findall("[a-z0-9]+", text.lower())
-    return set(zip(*(tokens[i:] for i in range(5)), strict=False))
-
-
 def main():
     """Count diagnostic flags without changing any inclusion decisions."""
     OUT.mkdir(exist_ok=True, parents=True)
@@ -28,11 +22,6 @@ def main():
     flags = Counter()
     fill = defaultdict(Counter)
     totals = defaultdict(Counter)
-    caps = {
-        r["date"]: grams(r["text"])
-        for r in pq.read_table(ROOT / "captions.parquet").to_pylist()
-        if r["words"]
-    }
     with (OUT / "flags.csv").open("w") as file:
         writer = csv.writer(file)
         writer.writerow(["flag", "url", "value"])
@@ -41,7 +30,7 @@ def main():
             flags[key] += 1
             writer.writerow([key, url, value])
 
-        for table in ("transcripts", "additional"):
+        for table in ("transcripts", "additional", "recaps"):
             for batch in pq.ParquetFile(ROOT / f"{table}.parquet").iter_batches(256):
                 for r in batch.to_pylist():
                     url, text = r["url"], r["text"]
@@ -49,11 +38,14 @@ def main():
                         raise ValueError(url)
                     urls.add(url)
                     pub = date.fromisoformat(r["published"][:10])
+                    lag = (pub - r["air_date"]).days if r["air_date"] else None
+                    if lag != r["publication_lag_days"]:
+                        raise ValueError(url)
                     counts = fill[table, r["release"], pub.year]
                     counts["rows"] += 1
                     counts.update(k for k, v in r.items() if v is not None and v != "")
                     turns = Counter(labels.findall(text))
-                    if table == "additional":
+                    if table != "transcripts":
                         if (
                             r["decision"] in ("other", "review", "commentary")
                             and sum(n >= 3 for n in turns.values()) >= 2
@@ -85,22 +77,6 @@ def main():
                         flag("date_gap", url, (pub - day).days)
                     if not turns:
                         flag("no_simple_label", url, r["words"])
-                    if (
-                        day in caps
-                        and r["words"] >= 5000
-                        and "the five" in r["prefix"].lower()
-                    ):
-                        phrases = grams(text)
-                        hits = {d: len(phrases & c) for d, c in caps.items()}
-                        flag(
-                            "caption",
-                            url,
-                            (
-                                day.isoformat(),
-                                hits[day],
-                                max(n for d, n in hits.items() if d != day),
-                            ),
-                        )
     with (ROOT / "coverage.csv").open() as file:
         for row in csv.DictReader(file):
             year = int(row.pop("publication_year"))
