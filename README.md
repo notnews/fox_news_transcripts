@@ -3,9 +3,13 @@
 [![Data](https://img.shields.io/badge/data-Zenodo-blue)](https://doi.org/10.5281/zenodo.25396628)
 [![Code license](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-[Version 3.0 on Zenodo](https://doi.org/10.5281/zenodo.25396628) contains 22,423 broadcast dialogue texts published from 2003 through 2024. Start with `transcripts.parquet` and the [data dictionary](audit/build.md). Research access is restricted.
+**[Request Fox News Transcripts V3.0 on Zenodo](https://doi.org/10.5281/zenodo.25396628)**. Sign in and describe your research project to request restricted access. Cite [doi:10.5281/zenodo.25396628](https://doi.org/10.5281/zenodo.25396628).
 
-A text may be an interview, segment or longer program. Only 27 texts qualified in 2023 and 20 in 2024. No 2025 page qualified. The mix changes across years, so annual comparisons need show and coverage checks.
+Start with `transcripts.parquet`. Each row is one distinct web text containing broadcast dialogue. The 22,423 texts published in 2003–2024 include interviews, segments and longer programs. Filter to `evidence = 'fox_notice'` for the 22,319 with an explicit transcript notice. Keep `air_date` separate from the web publication timestamp.
+
+The Harvard Dataverse files are historical inputs for replication. Their text archives also contain articles and commentary. For new work use Zenodo, where `additional.parquet` keeps those pages separate and `manifest.csv.gz` records how each original row was handled.
+
+Only 27 texts qualified in 2023 and 20 in 2024. No 2025 page qualified. Read the [data dictionary](audit/build.md) and [V3 validity checks](audit/validity.md) before comparing years.
 
 ## Data
 
@@ -24,7 +28,7 @@ For broadcast dialogue, use the [combined corpus build](audit/build.md). It keep
 | Columns | Type | Description |
 |---|---|---|
 | `url`, `uid` | string | Source URL and final path segment |
-| `kind` | string | Transcript, video, or article; historical conversion retains source kinds |
+| `kind` | string | Transcript, video or article inferred from the URL path |
 | `title`, `dek`, `author`, `section` | string | Page or discovery metadata when available |
 | `published_at` | UTC timestamp | Page publication timestamp, not necessarily the episode air date |
 | `text`, `wordcount` | string, int32 | Transcript and whitespace word count; null for missing historical text files |
