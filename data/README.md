@@ -1,6 +1,8 @@
 # Fox News website dialogue | 2003–2022
 
-This local release candidate contains 25,568 distinct dated pages and 94,990,418 whitespace-delimited words. A page might contain one interview, a segment or a longer broadcast. For analysis start with dialogue.parquet and join pages.csv on text_id. For coverage start with coverage.csv. The historical collection and the recording indexes are incomplete. Treat all data files as restricted pending release review.
+[Version 3.2](https://doi.org/10.5281/zenodo.25470631) contains 25,568 distinct dated pages and 94,990,418 whitespace-delimited words. A page might contain one interview, a segment or a longer broadcast. For analysis start with dialogue.parquet and join pages.csv on text_id. For coverage start with coverage.csv. The historical collection and the recording indexes are incomplete. Files are restricted to research use. Run `shasum -a 256 -c SHA256SUMS.txt` alongside the downloads before extracting the ZIPs.
+
+[Version 3.1](https://doi.org/10.5281/zenodo.25403767) included web publications through 2024. Version 3.2 uses broadcast dates through 2022, incorporates additional recovered pages and changes the table structure. Use the earlier release to replicate results based on its sample.
 
 ## Transcript coverage
 
