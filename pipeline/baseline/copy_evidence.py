@@ -4,7 +4,11 @@ import csv
 from pathlib import Path
 
 import pyarrow.parquet as pq
-from caption_matches import grams
+
+if __package__:
+    from pipeline.baseline.caption_matches import grams
+else:
+    from caption_matches import grams
 
 ROOT = Path("data/pile")
 
@@ -15,6 +19,11 @@ def main():
         pairs = {
             r["url"]: r["overlap_url"] for r in csv.DictReader(file) if r["overlap_url"]
         }
+    compare(pairs, ROOT / "copy_evidence.csv")
+
+
+def compare(pairs, output):
+    """Compare one direct partner per URL with both recording sets."""
     urls = set(pairs) | set(pairs.values())
     cols = ["url", "air_date", "notice_show", "recording_ids"]
     pages = {
@@ -31,7 +40,7 @@ def main():
         ).to_pylist():
             if r["words"]:
                 captions[r["identifier"]] = grams(r["text"])
-    with (ROOT / "copy_evidence.csv").open("w") as file:
+    with output.open("w") as file:
         writer = csv.writer(file)
         writer.writerow(
             [

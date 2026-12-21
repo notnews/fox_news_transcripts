@@ -15,6 +15,14 @@ The Harvard Dataverse files are historical inputs for replication. Their text ar
 
 Only 27 website texts qualified in 2023 and 20 in 2024. No 2025 page qualified. Read the [data dictionary](audit/build.md) and [V3.1 validity checks](audit/validity.md) before comparing years.
 
+## Local 2003–2022 release candidate
+
+The [release guide](pipeline/release/guide.md) describes a separate, unpublished build restricted to air dates from January 1, 2003 through December 31, 2022. It includes the schedule, recording references, transcript and date coverage, and experimental estimates of how much of a program appears online. Vanderbilt is a separate check for Fox Report. The public V3.1 record above is unchanged.
+
+**Transcript coverage is 48.93%** for this candidate. Of 46,744 expected show-dates across 30 programs, 22,870 have at least one transcript or excerpt. The schedule includes possible preemptions. The [release guide](pipeline/release/guide.md#transcript-coverage) explains how to calculate coverage by show and period.
+
+See the [pipeline](pipeline/README.md) for coverage, classification, duplicate detection and packaging. The [historical reports](audit/README.md) explain earlier collection decisions, corrections and recovery attempts.
+
 ## Data
 
 | Release | Files | Coverage | Count | DOI |

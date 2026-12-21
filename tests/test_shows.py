@@ -1,9 +1,9 @@
 """Regression checks for show attribution independent of the Fox tag."""
 
-from audit.caption_matches import grams
-from audit.dialogue import screen
-from audit.shows import identify
-from audit.text_quality import windows
+from pipeline.baseline.caption_matches import grams
+from pipeline.baseline.dialogue import screen
+from pipeline.baseline.shows import identify
+from pipeline.baseline.text_quality import windows
 
 
 def test_hannity_and_colmes_is_distinct():
@@ -35,3 +35,25 @@ def test_promotion_cleanup_and_repetition():
     assert screen(text, flags) == ("HOST: Click here to watch.", [])
     flags["overlap_fraction"] = "0.9"
     assert screen(text, flags)[1] == ["cross_page_overlap"]
+
+
+def test_fox_report_attribution():
+    from pipeline.recovery.classify_recovery import notice_info
+
+    assert (
+        identify('A transcript from "The FOX Report With Shepard Smith"')
+        == "fox-report"
+    )
+    assert identify("Rush transcript of Fox Report Weekend") == "fox-report"
+    assert (
+        notice_info("Transcribed excerpt from FOX Report, May 9, 2020.")[0]
+        == "fox-report"
+    )
+    assert identify('A transcript of "Special Report"') == "special-report"
+    assert (
+        identify('A transcript of "On the Record". HOST OF "FOX REPORT"')
+        == "on-the-record"
+    )
+    assert identify("He appeared on Fox Report Weekend on Saturday.") is None
+    assert identify("A transcript from FOX News Report") is None
+    assert identify("(BEGIN VIDEO CLIP) This is The Fox Report.") is None

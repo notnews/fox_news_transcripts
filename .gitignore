@@ -22,3 +22,6 @@ data/
 !tests/fixtures/*.csv
 
 *.part
+
+!pipeline/coverage/program_periods.csv
+!pipeline/coverage/report_overlaps.csv

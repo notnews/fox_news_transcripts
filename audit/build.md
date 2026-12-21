@@ -28,7 +28,7 @@ print(pages.select(["url", "notice_show", "air_date", "words"]).slice(0, 3))
 - `dialogue.parquet` is a screened subset of transcripts with cleaned text, 22,467 URLs and 86,594,830 words. Never append it to transcripts. Join on URL to recover the title, raw boundaries, original category and provenance. Its `text_id` and `words` describe the screened text. The 22,363 rows with explicit notices include 3,151 marked partial. The other 104 rows are Cavuto interviews. There are 22,287 notice dates and 22,253 rows with both a date and recognized program.
 - `screen.csv` records `included`, pipe-separated exclusion reasons, words removed by line cleanup and the resulting `dialogue_id` for each source URL. The screen omits 26 pages sharing at least 80% of distinct eight-word phrases with another page, nine with at least 10% internal repetition and one with a rights footer. If both pages qualify, both stay out. Genuine excerpts and rebroadcasts can also cross these thresholds. For 575 included pages, it removes a total of 6,278 words from standalone click prompts and repeated notices. All originals remain in transcripts.
 - `text_quality.csv` gives one row per transcript URL. `repeated_fraction` is the fraction of eight-word windows beyond their first occurrence in the page. For cross-page comparison, keep distinct windows with CRC32 modulo 64 equal to zero. `sample_size` counts these windows. For pairs sharing at least three sampled windows and 40% of the smaller sample, recompute exact overlap with all windows. `overlap_url` gives the strongest other page where at least half of the current page's distinct windows recur, and `overlap_fraction` gives that share. Blank means no qualifying candidate found. Short texts can escape this screen. `ends_in_dash` and `boilerplate_hits` are review hints. A dash can mark interruption, and speakers can say “subscribe to” in conversation.
-- `programs.parquet` contains the 22,503 inclusive URLs with `notice_show` from a fixed vocabulary in audit/shows.py, the original `show_tag`, `comparison` and all same-show, same-Eastern-date `recording_ids` from the notice match. Explode the list before joining recordings on identifier. `agree` includes both Your World tags. `shared_tag` identifies Hannity & Colmes under Hannity. `conflict` means labels differ, `missing_tag` means only the notice resolved, and `unresolved` means no unique show was found in the notice. Never substitute the tag automatically. The notice itself can be wrong.
+- `programs.parquet` contains the 22,503 inclusive URLs with `notice_show` from a fixed vocabulary in pipeline/baseline/shows.py, the original `show_tag`, `comparison` and all same-show, same-Eastern-date `recording_ids` from the notice match. Explode the list before joining recordings on identifier. `agree` includes both Your World tags. `shared_tag` identifies Hannity & Colmes under Hannity. `conflict` means labels differ, `missing_tag` means only the notice resolved, and `unresolved` means no unique show was found in the notice. Never substitute the tag automatically. The notice itself can be wrong.
 
 ### Comparing programs
 
@@ -43,34 +43,34 @@ print(pages.select(["url", "notice_show", "air_date", "words"]).slice(0, 3))
 Use the two URL indexes and two text archives in [Dataverse V2](https://doi.org/10.7910/DVN/Q2KIES) under their original names in `data/v2/`. Compare checksums with the deposit. Run from the repository root. Extract `fox-v3-code.tar.gz` and see `audit/README.md` for the original audit. To verify the download, run `shasum -a 256 -c SHA256SUMS.txt` in the download directory before rebuilding.
 
 ```sh
-uv run python audit/release.py data/v2 data/audit
-uv run python audit/index_text.py
-uv run python audit/pile.py
-uv run audit/export.py
-uv run python audit/verify_pile.py
-uv run python audit/text_quality.py
+uv run python pipeline/baseline/release.py data/v2 data/audit
+uv run python pipeline/baseline/index_text.py
+uv run python pipeline/baseline/pile.py
+uv run pipeline/baseline/export.py
+uv run python pipeline/baseline/verify_pile.py
+uv run python pipeline/baseline/text_quality.py
 ```
 
 For program links and the caption supplement, put [Stanford videos.csv.gz](https://github.com/notnews/stanford_tv_news/blob/main/data/videos.csv.gz) in `data/audit/` and use the adjacent [archive_news_cc](https://github.com/notnews/archive_news_cc) checkout at commit `3fef071d150e87fedc9033e28618e155351e636d`. Live caption results can change.
 
 ```sh
-uv run python audit/five.py data/v2 data/audit
-uv run python audit/broadcasts.py
-uv run python audit/shows.py
-uv run python audit/dialogue.py
-uv run python audit/panel.py
-uv run python audit/mix.py
-uv run --no-sync --with ../archive_news_cc python audit/captions.py
-uv run --no-sync --with ../archive_news_cc python audit/show_sample.py
-uv run python audit/caption_sources.py
-uv run python audit/caption_quality.py
-uv run python audit/caption_matches.py
-uv run python audit/caption_summary.py
-uv run python audit/copy_evidence.py
-uv run python audit/validate_release.py
+uv run python pipeline/baseline/five.py data/v2 data/audit
+uv run python pipeline/baseline/broadcasts.py
+uv run python pipeline/baseline/shows.py
+uv run python pipeline/baseline/dialogue.py
+uv run python pipeline/baseline/panel.py
+uv run python pipeline/baseline/mix.py
+uv run --no-sync --with ../archive_news_cc python pipeline/baseline/captions.py
+uv run --no-sync --with ../archive_news_cc python pipeline/baseline/show_sample.py
+uv run python pipeline/baseline/caption_sources.py
+uv run python pipeline/baseline/caption_quality.py
+uv run python pipeline/baseline/caption_matches.py
+uv run python pipeline/baseline/caption_summary.py
+uv run python pipeline/baseline/copy_evidence.py
+uv run python pipeline/baseline/validate_release.py
 ```
 
-To rebuild `changes.csv`, put the [V3.0](https://doi.org/10.5281/zenodo.25396628) transcripts.parquet and additional.parquet in `data/v3.0/` and run `uv run python audit/changes.py`.
+To rebuild `changes.csv`, put the [V3.0](https://doi.org/10.5281/zenodo.25396628) transcripts.parquet and additional.parquet in `data/v3.0/` and run `uv run python pipeline/baseline/changes.py`.
 
 The build used archive pages collected December 18, 2026 (Pacific time). The raw caption pages are cached in `data/pile/archive/`. The SQLite database, candidates Parquet and sources CSV are intermediate files. Treat the outputs as restricted local derivatives. Original text remains in the historical deposit. The web tables retain trimmed notices in boundary fields.
 
@@ -98,7 +98,7 @@ For each of the 46,722 usable URLs, the three web tables share a schema. Join to
 ### Caption checks
 
 - `caption_sources.csv` records each archive page title, SHA-256 of decompressed HTML and number of snippet blocks. `title_agrees` checks station, show and local date against the identifier and Eastern date. `text_agrees` compares the released words with a second extraction from the HTML. The raw pages are cached locally. These hashes identify the originals if the live page changes.
-- `caption_quality.csv` joins by identifier. Keep rows with no flags for a conservative sample. `common_share` measures the share of lowercase ASCII word runs in the fixed list of 20 common English words in audit/caption_quality.py. The screen flags empty results, shares below 15%, lengths outside 4,000–10,000 whitespace tokens and at least 10% repeated eight-word windows. `delete_chars` counts ASCII DEL control characters. These diagnostics do not clean the raw snippet text. A short or long recording can be genuine.
+- `caption_quality.csv` joins by identifier. Keep rows with no flags for a conservative sample. `common_share` measures the share of lowercase ASCII word runs in the fixed list of 20 common English words in pipeline/baseline/caption_quality.py. The screen flags empty results, shares below 15%, lengths outside 4,000–10,000 whitespace tokens and at least 10% repeated eight-word windows. `delete_chars` counts ASCII DEL control characters. These diagnostics do not clean the raw snippet text. A short or long recording can be genuine.
 - `caption_summary.csv` aggregates pairs by notice show and tag comparison. Rows labeled all include the subgroups. A win requires strictly more matches than the best comparison date. The stricter count also requires matches for at least 10% of distinct web phrases. The median fraction uses all pairs for the group, including losses.
 - `copy_evidence.csv` compares the same web text against captions for its own date and the other page's date for cross-page overlaps of at least 50%. Join on `url` to `text_quality.csv`. The other URL is `overlap_url`. Each side can have several recordings. A blank identifier and match count mean the sample has no usable caption for that side.
 
@@ -106,7 +106,7 @@ For each of the 46,722 usable URLs, the three web tables share a schema. Join to
 
 `recordings.parquet` contains 109,524 distinct Fox recording IDs from [Stanford](https://tvnews.stanford.edu/data). Each `identifier` is an Internet Archive item. Append it to https://archive.org/details/ or use it to join the [existing archive captions](https://doi.org/10.7910/DVN/OAJJHI). The 2023 collection file archive-cc-2023-all-nc.csv.gz includes original and processed caption fields. Check text quality before using them.
 
-`show` is Stanford's label. `start_utc` comes from the recording ID. `date_eastern` and `time_eastern` use New York local time. `show_tag` is a conservative lookup defined in audit/broadcasts.py. Unmapped shows have a null tag. `candidate_urls` lists retained pages with a corresponding tag and notice date. For Your World, both Fox tags map to one program. The 22,448 recordings with candidates link to 15,876 distinct pages. These are possible matches. A rerun can match the same page more than once, tags sometimes disagree with the text, and empty lists can mean missing dates or unmapped names. Never count these links as independent transcripts.
+`show` is Stanford's label. `start_utc` comes from the recording ID. `date_eastern` and `time_eastern` use New York local time. `show_tag` is a conservative lookup defined in pipeline/baseline/broadcasts.py. Unmapped shows have a null tag. `candidate_urls` lists retained pages with a corresponding tag and notice date. For Your World, both Fox tags map to one program. The 22,448 recordings with candidates link to 15,876 distinct pages. These are possible matches. A rerun can match the same page more than once, tags sometimes disagree with the text, and empty lists can mean missing dates or unmapped names. Never count these links as independent transcripts.
 
 ## What was set aside
 

@@ -58,16 +58,16 @@ def screen(text, quality):
     return result, reasons
 
 
-def main():
+def main(out=ROOT, restore=(), withhold=()):
     """Join by URL and fail if any diagnostic is missing or any source goes unused."""
     with (ROOT / "text_quality.csv").open() as f:
         flags = {r["url"]: r for r in csv.DictReader(f)}
     shows = {r["url"]: r for r in pq.read_table(ROOT / "programs.parquet").to_pylist()}
     seen = set()
     with (
-        (ROOT / "screen.csv").open("w") as f,
+        (out / "screen.csv").open("w") as f,
         pq.ParquetWriter(
-            ROOT / "dialogue.parquet", SCHEMA, compression="zstd"
+            out / "dialogue.parquet", SCHEMA, compression="zstd"
         ) as writer,
     ):
         ledger = csv.writer(f)
@@ -80,6 +80,10 @@ def main():
                 url = r["url"]
                 info = shows.pop(url)
                 clean, reasons = screen(r["text"], flags.pop(url))
+                if url in restore and reasons == ["cross_page_overlap"]:
+                    reasons.clear()
+                if url in withhold and "cross_page_overlap" not in reasons:
+                    reasons.append("cross_page_overlap")
                 words = clean.split()
                 key = hashlib.sha256(" ".join(words).encode()).hexdigest()
                 if key in seen:

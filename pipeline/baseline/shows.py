@@ -38,6 +38,32 @@ NAMES = {
 }
 
 
+REPORT_SOURCE = re.compile(
+    r"\btranscript(?:ion)?(?: is)? (?:of|from|on) (?:the )?"
+    r"(?:[a-z]+ [0-9]{1,2} [0-9]{4} edition of )?(?:the )?"
+    r"fox report(?: weekend| saturday| sunday)?(?: |$)"
+)
+
+
+def report_source(prefix):
+    """Require a source attribution, excluding quotes inside other shows."""
+    intro = re.split(
+        r"(?i)begin (?:video|audio|clip)|this copy|edited for clarity",
+        prefix[:650],
+        maxsplit=1,
+    )[0]
+    intro = re.sub("[^a-z0-9]+", " ", intro.lower()).strip()
+    return bool(
+        REPORT_SOURCE.search(intro)
+        or (
+            re.search(
+                r"\bon (?:the )?fox report with (?:shepard smith|jon scott)\b", intro
+            )
+            and "below is a transcript of their conversation" in intro
+        )
+    )
+
+
 def identify(prefix):
     """Retain ambiguity instead of taking the first familiar host name."""
     notice = prefix.lower().partition("transcript")[2][:180]
@@ -46,6 +72,8 @@ def identify(prefix):
     found = {
         k for k, names in NAMES.items() if any(" " + n + " " in title for n in names)
     }
+    if report_source(prefix):
+        found.add("fox-report")
     if "hannity-colmes" in found:
         found.discard("hannity")
     if "the-greg-gutfeld-show" in found:

@@ -1,4 +1,16 @@
-# What changed in the Fox archive?
+# Historical reports
+
+This directory preserves the evidence behind earlier decisions. Counts here reflect different collections and date ranges. Use the [pipeline](../pipeline/README.md) and [release guide](../pipeline/release/guide.md) for the 2003–2022 candidate. These reports stay out of its downloads.
+
+| Question | Evidence |
+|---|---|
+| How did the earlier collections differ? | [Original scraper](provenance.md), comparison below, [combined corpus](build.md), [V3.1 checks](validity.md) |
+| How did we find additional pages? | [Sitemaps](recovery.md), [ordinary titles](ordinary.md), [interviews](broadcast.md) |
+| How did we distinguish copies from shared passages? | [Pair review](duplicates.md) |
+| Which dates might be missing? | [Initial selection](selection.md), [corrected show matches](show_diagnosis.md), [schedule and recording checks](report.md) |
+| Why do counts differ across builds? | [Full history](history.md), [intermediate preview](preview.md) |
+
+## What changed in the Fox archive?
 
 **Scope.** This audit describes the two historical collections in [Harvard Dataverse V2.1](https://doi.org/10.7910/DVN/Q2KIES). [Version 3.0](build.md) provides a combined corpus and a source manifest. The refresh changes which pages enter the sample, even for years already collected. Treat a row as a discovered web URL. It can represent a program, an excerpt, an article, or a video with no extracted text.
 
@@ -66,8 +78,8 @@ All nine files matched Dataverse MD5 checksums. The earlier index has 24,530 uni
 Place the two original URL CSV gzip files and two text tarballs in `data/v2/`. Put Stanford's `videos.csv.gz` in `data/audit/`. Run from the repository root.
 
 ```sh
-uv run python audit/release.py data/v2 data/audit
-uv run python audit/five.py data/v2 data/audit
+uv run python pipeline/baseline/release.py data/v2 data/audit
+uv run python pipeline/baseline/five.py data/v2 data/audit
 ```
 
 The scripts produce the URL ledger, annual counts, slot matches and phrase overlaps. Keep row-level files private. The HTML and live caption inspections above were separate checks. To inspect HTML, concatenate the four refresh parts in order and read the inner gzip files by the index filename. The earlier tar contains plain HTML. Live links identify sources and may change.
