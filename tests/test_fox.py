@@ -88,3 +88,49 @@ def test_legacy_article_and_shared_filename(tmp_path):
 def test_caption_is_not_dialogue():
     page = '<div class="article-body"><div class="caption"><p>Promo</p></div></div>'
     assert parsers.parse_transcript(page, URL).text == ""
+
+
+def test_story_and_transcript_with_identical_slug(tmp_path):
+    from fox_news_transcripts.cli import main
+
+    story = URL.replace("/transcript/", "/story/")
+    urls = tmp_path / "urls.jsonl"
+    urls.write_text("".join(json.dumps({"url": u}) + "\n" for u in [story, URL]))
+    out = tmp_path / "pages.jsonl"
+    html = tmp_path / "html"
+
+    def get(url):
+        content = "<p>A news article with no program notice.</p>"
+        if url == story:
+            content = (
+                '<p>A rush transcript of "Special Report" from April 10, 2008.</p>'
+                + "<p>HOST: "
+                + " ".join(f"question{i}" for i in range(30))
+                + "</p>"
+                + "<p>GUEST: "
+                + " ".join(f"answer{i}" for i in range(30))
+                + "</p>"
+            )
+        return SimpleNamespace(
+            url=url,
+            text=(
+                f'<link rel="canonical" href="{url}">'
+                '<time datetime="2008-04-11"></time>'
+                f'<div class="article-body">{content}</div>'
+            ),
+        )
+
+    session = SimpleNamespace(get=get)
+    assert scrape.scrape(urls, out, html, session=session).written == 1
+    result = scrape.scrape(urls, out, html, include_stories=True, session=session)
+    assert result.written == 1
+    assert len(list(html.glob("*.html.gz"))) == 2
+    target = tmp_path / "screen.parquet"
+    assert (
+        main(["classify", str(out), "--html-dir", str(html), "--out", str(target)]) == 0
+    )
+    rows = pq.read_table(target).to_pylist()
+    assert [(r["url"], r["state"]) for r in rows] == [
+        ("/transcript/example", "no_program"),
+        ("/story/example", "candidate"),
+    ]

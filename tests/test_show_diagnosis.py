@@ -1,4 +1,4 @@
-from pipeline.history.show_diagnosis import core, supported
+from fox_news_transcripts.classify import core, supported
 
 
 def test_start_times():
@@ -23,7 +23,7 @@ def test_credits():
 
 
 def test_phrase_thresholds():
-    from pipeline.history.show_diagnosis import passes
+    from fox_news_transcripts.classify import passes
 
     assert passes(100, 500, 25)
     assert not passes(99, 300, 0)

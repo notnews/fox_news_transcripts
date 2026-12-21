@@ -13,15 +13,33 @@ Compared with [V3.0](https://doi.org/10.5281/zenodo.25396628), V3.1 adds 80 tran
 
 The Harvard Dataverse files are historical inputs for replication. Their text archives also contain articles and commentary. For new work use Zenodo, where `additional.parquet` keeps those pages separate and `manifest.csv.gz` records how each original row was handled.
 
-Only 27 website texts qualified in 2023 and 20 in 2024. No 2025 page qualified. Read the [data dictionary](audit/build.md) and [V3.1 validity checks](audit/validity.md) before comparing years.
+Only 27 website texts qualified in 2023 and 20 in 2024. No 2025 page qualified. Read the [data dictionary](https://github.com/notnews/fox_news_transcripts/blob/31be30ae6e6e373055bf47c6b8c6b0c433ad2bea/audit/build.md) and [V3.1 validity checks](https://github.com/notnews/fox_news_transcripts/blob/31be30ae6e6e373055bf47c6b8c6b0c433ad2bea/audit/validity.md) before comparing years.
 
 ## Local 2003–2022 release candidate
 
-The [release guide](pipeline/release/guide.md) describes a separate, unpublished build restricted to air dates from January 1, 2003 through December 31, 2022. It includes the schedule, recording references, transcript and date coverage, and experimental estimates of how much of a program appears online. Vanderbilt is a separate check for Fox Report. The public V3.1 record above is unchanged.
+The [release guide](data/README.md) describes a separate, unpublished build restricted to air dates from January 1, 2003 through December 31, 2022. It includes the schedule, recording references, transcript and date coverage, and experimental estimates of how much of a program appears online. Vanderbilt is a separate check for Fox Report. The public V3.1 record above is unchanged.
 
-**Transcript coverage is 48.93%** for this candidate. Of 46,744 expected show-dates across 30 programs, 22,870 have at least one transcript or excerpt. The schedule includes possible preemptions. The [release guide](pipeline/release/guide.md#transcript-coverage) explains how to calculate coverage by show and period.
+**Transcript coverage is 48.93%** for this candidate. Of 46,744 expected show-dates across 30 programs, 22,870 have at least one transcript or excerpt. The schedule includes possible preemptions. The [release guide](data/README.md#transcript-coverage) explains how to calculate coverage by show and period.
 
-See the [pipeline](pipeline/README.md) for coverage, classification, duplicate detection and packaging. The [historical reports](audit/README.md) explain earlier collection decisions, corrections and recovery attempts.
+The [collection and processing code](src/fox_news_transcripts/) lives in one Python package. Start with [discovery](src/fox_news_transcripts/discover.py), [collection](src/fox_news_transcripts/scrape.py), [dialogue classification](src/fox_news_transcripts/classify.py) or [duplicate detection](src/fox_news_transcripts/deduplicate.py). The [coverage rules](src/fox_news_transcripts/coverage.py) define expected dates. [Caption comparisons](src/fox_news_transcripts/captions.py) and [extent estimates](src/fox_news_transcripts/extent.py) describe how much of each program appears online.
+
+### Reproduce the candidate
+
+Readers with the three downloads can [regenerate eight tables](data/scripts.md) offline. The [data dictionary](data/README.md) describes how to join the files.
+
+Maintainers can run the following commands from the repository root with the saved collection inputs.
+
+| Command | What it does |
+|---|---|
+| `make archive` | Rebuild dialogue from the reviewed source tables, regenerate expected dates and recording matches, measure caption overlap, validate and package the candidate. |
+| `make archive-check` | Verify an existing build, including all four sets of coverage denominators. |
+| `make duplicates` | Write potential copies and matching passages to `data/duplicates/` for review. Leaves inclusion decisions unchanged. |
+
+The release files are `dialogue.parquet`, `metadata.zip`, `scripts.zip` and `SHA256SUMS.txt` under `data/fox_2003_2022/`. Keep the data restricted pending release review.
+
+The build reads [program periods](data/program_periods.csv), saved V3.1 texts and recording inventories in `data/pile/`, and restricted recovery inputs in `data/audit/`. These include the four reviewed text sources, date decisions, original notice prefixes, recording crosswalks, Vanderbilt counts and saved captions. [Source locations](src/fox_news_transcripts/sources.py) and [assembly rules](src/fox_news_transcripts/export.py) document the dependencies. V3.1 alone cannot reproduce later recoveries. The [Fox Report review pairs](data/report_overlaps.csv) preserve manual evidence separately.
+
+Git commit `1b3e60e22005d87c29256a4383cc15c4da99f9f4` preserves the earlier collection scripts and investigations. Run `git show 1b3e60e:audit/README.md` for the index of those reports and `git show 1b3e60e:pipeline/history.mk` for the retrieval and review commands. The current offline build makes no network requests.
 
 ## Data
 
@@ -31,9 +49,9 @@ See the [pipeline](pipeline/README.md) for coverage, classification, duplicate d
 | Earlier collection | Parsed transcripts and raw HTML | 2003 onward | 24,530 indexed URLs | [Q2KIES](https://doi.org/10.7910/DVN/Q2KIES) |
 | 2025 collection | `foxnews-transcript-urls-2025.csv.gz`, `fnc_transcripts_text_2025` text archive, raw HTML | 2003–2025 | 87,618 indexed URLs | [Q2KIES](https://doi.org/10.7910/DVN/Q2KIES) |
 
-Both V2 indexes include articles as well as transcripts. The counts describe distinct URLs within each collection. See the [release audit](audit/README.md) and [original scraper reconstruction](audit/provenance.md).
+Both V2 indexes include articles as well as transcripts. The counts describe distinct URLs within each collection. See the [release audit](https://github.com/notnews/fox_news_transcripts/blob/31be30ae6e6e373055bf47c6b8c6b0c433ad2bea/audit/README.md) and [original scraper reconstruction](https://github.com/notnews/fox_news_transcripts/blob/31be30ae6e6e373055bf47c6b8c6b0c433ad2bea/audit/provenance.md).
 
-For broadcast dialogue, use the [combined corpus build](audit/build.md). It keeps partial transcripts, separates commentary and articles, and records exclusions by URL. The legacy conversion below classifies paths only. Use the combined build for content-based selection.
+For broadcast dialogue, use the [combined corpus build](https://github.com/notnews/fox_news_transcripts/blob/31be30ae6e6e373055bf47c6b8c6b0c433ad2bea/audit/build.md). It keeps partial transcripts, separates commentary and articles, and records exclusions by URL. The legacy conversion below classifies paths only. For the original V3.1 build, use the scripts in the linked revision.
 
 ## Raw collector columns
 
@@ -50,7 +68,7 @@ Scrape JSONL also carries modification/fetch times and the resolved `source_url`
 
 ## Coverage and known gaps
 
-Category discovery alone may be capped by the source; show-tag queries broaden coverage but do not prove completeness. Discovery retains the API category so mixed source kinds can be inspected. Repeated result pages cause an error rather than an endless loop. The collector skips non-transcript URLs, and empty or unrecognized transcript pages remain failures eligible for retry.
+Category discovery alone may be capped by the source; show-tag queries broaden coverage but do not prove completeness. Discovery retains the API category so mixed source kinds can be inspected. Repeated result pages cause an error rather than an endless loop. The collector defaults to transcript paths. Use `--include-stories` to inspect ordinary story candidates. Live fetch failures remain eligible for retry. Archive recovery is a separate rate-limited operation.
 
 Historical text files join on the URL's final path segment. Publication dates can differ from dates in episode headlines. Preserve those distinctions in downstream analysis. The combined build reads both original text archives and keeps Internet Archive captions separate.
 
@@ -69,7 +87,7 @@ An interrupted, unterminated final JSONL record is removed before resuming; comp
 
 ## Usage
 
-Python 3.12 or later and [uv](https://docs.astral.sh/uv/) are required. Run these commands from the repository root. Keep downloaded inputs and generated files under ignored `data/`.
+Python 3.12 or later and [uv](https://docs.astral.sh/uv/) are required. Run these commands from the repository root. Keep downloaded inputs and generated files under `data/`.
 
 ### Install
 
@@ -84,19 +102,22 @@ uv run fox-news-transcripts discover --max-pages 1 --no-shows
 uv run fox-news-transcripts scrape --limit 5
 ```
 
+### Screen dialogue after collection
+
+Use a fresh checkpoint for this workflow. The HTML filename uses the full URL so a story and a transcript sharing the same slug cannot overwrite one another.
+
+```sh
+uv run fox-news-transcripts scrape --urls data/urls.jsonl --include-stories --out data/pages.jsonl --limit 5
+uv run fox-news-transcripts classify data/pages.jsonl --out data/screen.parquet
+```
+
+Classification reads the saved HTML, including notices that text conversion removes. It records the decision in `state` for each retrieved page. Review `candidate` rows for duplication and date evidence before inclusion. This screen does not modify the release. The live scraper never falls back to automatic archive requests. The [Wayback collector](src/fox_news_transcripts/wayback.py) is specific to the saved historical recovery list and resumes known missing pages under a shared rate limit.
+
 ### Convert
 
 ```sh
 uv run fox-news-transcripts to-parquet data/transcripts.jsonl --out data/transcripts.parquet
 uv run fox-news-transcripts to-parquet --legacy-urls data/foxnews-transcript-urls-2025.csv.gz --legacy-text-dir data/fnc_transcripts_text_2025 --out data/legacy.parquet
-```
-
-### Upload
-
-The `upload` command reads `DATAVERSE_API_TOKEN` from the environment and adds the specified file to Dataverse. It does not publish a dataset version.
-
-```sh
-uv run fox-news-transcripts upload data/transcripts.parquet
 ```
 
 ## Development

@@ -1,7 +1,7 @@
 """Source labels and calendar denominators measure different quantities."""
 
-from pipeline.release.classify import notice
-from pipeline.release.summarize_archive import summarize
+from fox_news_transcripts.extent import notice
+from fox_news_transcripts.summarize import summarize
 
 
 def test_notices():

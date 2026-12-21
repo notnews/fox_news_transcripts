@@ -20,14 +20,15 @@ dependencies = [
     "beautifulsoup4>=4.13",
     "defusedxml>=0.7.1",
     "pyarrow>=21",
-    "pyDataverse>=0.3.5",
+    "requests>=2.32",
+    "urllib3>=2",
     "scrapelib>=2.4",
 ]
 
 [project.urls]
 Homepage = "https://github.com/notnews/fox_news_transcripts"
 Repository = "https://github.com/notnews/fox_news_transcripts"
-Data = "https://doi.org/10.7910/DVN/Q2KIES"
+Data = "https://doi.org/10.5281/zenodo.25403767"
 
 [project.scripts]
 fox-news-transcripts = "fox_news_transcripts.cli:main"

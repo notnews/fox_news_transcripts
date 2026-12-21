@@ -1,4 +1,4 @@
-"""Discovery, transcript collection, conversion, and upload commands."""
+"""Discovery, transcript collection, and conversion commands."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import logging
 import sys
 from pathlib import Path
 
-from fox_news_transcripts import convert, discover, scrape, upload
+from fox_news_transcripts import convert, discover, scrape
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -29,11 +29,18 @@ def _build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html-dir", type=Path, default=Path("data/html"))
     s.add_argument("--limit", type=int)
     s.add_argument(
-        "--no-wayback", action="store_true", help="do not fall back to archive.org"
+        "--include-stories",
+        action="store_true",
+        help="also collect Fox /story/ candidates",
     )
     s.add_argument("--rpm", type=int, default=60)
     s.add_argument("--retries", type=int, default=3)
     s.add_argument("--timeout", type=float, default=30.0)
+
+    c = sub.add_parser("classify", help="screen saved HTML for broadcast dialogue")
+    c.add_argument("input", type=Path, help="JSONL checkpoint from scrape")
+    c.add_argument("--html-dir", type=Path, default=Path("data/html"))
+    c.add_argument("--out", type=Path, required=True)
 
     p = sub.add_parser(
         "to-parquet", help="combine JSONL and the 2025 release into Parquet"
@@ -47,9 +54,6 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--out", type=Path, required=True)
 
-    u = sub.add_parser("upload", help="add a file to the Dataverse dataset")
-    u.add_argument("file", type=Path)
-    u.add_argument("--doi", default=upload.DATASET_DOI)
     return parser
 
 
@@ -87,10 +91,13 @@ def main(argv: list[str] | None = None) -> int:
             requests_per_minute=args.rpm,
             retries=args.retries,
             timeout=args.timeout,
-            wayback=not args.no_wayback,
+            include_stories=args.include_stories,
             limit=args.limit,
         )
         return 1 if summary.failed else 0
+    if args.command == "classify":
+        scrape.classify_saved(args.input, args.html_dir, args.out)
+        return 0
     if args.command == "to-parquet":
         records = []
         for path in args.inputs:
@@ -105,9 +112,6 @@ def main(argv: list[str] | None = None) -> int:
         records, dropped = convert.dedupe(records)
         table = convert.write_parquet(records, args.out)
         sys.stdout.write(convert.describe(table, dropped) + "\n")
-        return 0
-    if args.command == "upload":
-        sys.stdout.write(upload.upload(args.file, args.doi) + "\n")
         return 0
     return 2  # pragma: no cover
 

@@ -7,26 +7,36 @@ so an interrupted run resumes by skipping URLs already present.
 
 from __future__ import annotations
 
+import csv
 import gzip
+import hashlib
 import json
 import logging
+import re
+import threading
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import requests
 import scrapelib
+from bs4 import BeautifulSoup, SoupStrainer
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from fox_news_transcripts import __version__
+from fox_news_transcripts.classify import classify
 from fox_news_transcripts.discover import load_seen_urls
-from fox_news_transcripts.parsers import kind_from_url, parse_transcript, uid_from_url
+from fox_news_transcripts.parsers import kind_from_url, parse_transcript
+from fox_news_transcripts.sources import RECOVERY as OUT
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 log = logging.getLogger(__name__)
-
-WAYBACK_AVAILABLE = "https://archive.org/wayback/available"
 
 
 @dataclass(slots=True)
@@ -37,7 +47,6 @@ class ScrapeSummary:
     written: int = 0
     skipped: int = 0
     empty_text: int = 0
-    from_wayback: int = 0
     failed: list[str] = field(default_factory=list)
 
 
@@ -59,33 +68,6 @@ def make_session(
     return session
 
 
-def wayback_url(session: scrapelib.Scraper, url: str) -> str | None:
-    """Closest archived copy of ``url``, or None."""
-    data = session.get(WAYBACK_AVAILABLE, params={"url": url}).json()
-    snapshot = (data.get("archived_snapshots") or {}).get("closest") or {}
-    if snapshot.get("available"):
-        timestamp, original = snapshot["timestamp"], url
-        return f"https://web.archive.org/web/{timestamp}id_/{original}"
-    return None
-
-
-def fetch_html(
-    session: scrapelib.Scraper, url: str, *, wayback: bool
-) -> tuple[str, str]:
-    """Return the page HTML and whether it came from the Wayback Machine."""
-    try:
-        response = session.get(url)
-        return response.text, response.url
-    except scrapelib.HTTPError:
-        if not wayback:
-            raise
-        archived = wayback_url(session, url)
-        if archived is None:
-            raise
-        log.info("live fetch failed, using %s", archived)
-        return session.get(archived).text, archived
-
-
 def scrape(
     urls_file: Path,
     out: Path,
@@ -94,7 +76,7 @@ def scrape(
     requests_per_minute: int = 60,
     retries: int = 3,
     timeout: float = 30.0,
-    wayback: bool = True,
+    include_stories: bool = False,
     limit: int | None = None,
     session: scrapelib.Scraper | None = None,
 ) -> ScrapeSummary:
@@ -118,13 +100,18 @@ def scrape(
             if url in seen:
                 summary.skipped += 1
                 continue
-            if kind_from_url(url) != "transcript":
+            parsed = urlsplit(url)
+            story = include_stories and parsed.path.startswith("/story/")
+            if parsed.hostname not in {"www.foxnews.com", "foxnews.com"} or (
+                kind_from_url(url) != "transcript" and not story
+            ):
                 summary.skipped += 1
                 continue
             if limit is not None and summary.written + len(summary.failed) >= limit:
                 break
             try:
-                html, source_url = fetch_html(session, url, wayback=wayback)
+                response = session.get(url)
+                html, source_url = response.text, response.url
                 transcript = parse_transcript(html, url, datetime.now(UTC))
                 if not transcript.text:
                     raise ValueError("empty or unrecognized transcript page")
@@ -137,31 +124,194 @@ def scrape(
                 log.exception("failed: %s", url)
                 summary.failed.append(url)
                 continue
-            html_path = html_dir / f"{uid_from_url(url)}.html.gz"
+            # /story/ and /transcript/ can share a slug and have different bodies.
+            filename = hashlib.sha256(url.encode()).hexdigest() + ".html.gz"
+            html_path = html_dir / filename
             part = html_path.with_suffix(".gz.part")
             with gzip.open(part, "wt", encoding="utf-8") as raw:
                 raw.write(html)
             part.replace(html_path)
             record = transcript.to_record()
-            archived = source_url.startswith("https://web.archive.org/")
-            record["from_wayback"] = archived
+            record["html_file"] = filename
+            record["from_wayback"] = False
             record["source_url"] = source_url
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             handle.flush()
             seen.add(url)
             summary.written += 1
-            summary.from_wayback += int(archived)
             summary.empty_text += int(transcript.wordcount == 0)
     log.info(
-        "done: %d urls, %d written, %d skipped, %d empty text, "
-        "%d via wayback, %d failed",
+        "done: %d urls, %d written, %d skipped, %d empty text, %d failed",
         summary.urls,
         summary.written,
         summary.skipped,
         summary.empty_text,
-        summary.from_wayback,
         len(summary.failed),
     )
     for url in summary.failed:
         log.warning("failed: %s", url)
     return summary
+
+
+RAW = OUT / "raw"
+
+LOCAL = threading.local()
+
+PAUSED = threading.Event()
+
+
+def frame():
+    """Include both non-title controls, deduplicating the other two by path."""
+    with (OUT / "inventory.csv").open() as f:
+        paths = [
+            r["path"]
+            for r in csv.DictReader(f)
+            if (r["known_slug"] == "False" and r["group"] != "other_story")
+            or r["control"] == "True"
+        ]
+    if len(paths) != len(set(paths)) or not all(
+        re.fullmatch("/(story|transcript)/[a-z0-9-]+", p) for p in paths
+    ):
+        raise ValueError("Invalid or duplicate candidate path")
+    return sorted(paths, key=lambda p: hashlib.sha256(p.encode()).digest())
+
+
+def checkpoint(path):
+    """Keep path prefixes distinct even for identical slugs."""
+    return RAW / (path[1:].replace("/", "_") + ".json.gz")
+
+
+def read(path):
+    """A partial or corrupted checkpoint cannot count as completion."""
+    with gzip.open(checkpoint(path), "rt") as f:
+        row = json.load(f)
+    if (
+        row["path"] != path
+        or hashlib.sha256(row["html"].encode("utf-8", "surrogateescape")).hexdigest()
+        != row["sha256"]
+    ):
+        raise ValueError(path)
+    return row
+
+
+def fetch(path):
+    """Use per-thread connections, honoring Retry-After for throttled requests."""
+    if PAUSED.is_set():
+        return
+    dest = checkpoint(path)
+    if dest.exists() and read(path)["status"] in {200, 404, 410}:
+        return
+    if not hasattr(LOCAL, "session"):
+        LOCAL.session = requests.Session()
+        retry = Retry(
+            total=5,
+            backoff_factor=2,
+            status_forcelist=[429, 500, 502, 503, 504],
+            raise_on_status=False,
+        )
+        LOCAL.session.mount("https://", HTTPAdapter(max_retries=retry))
+    url = "https://www.foxnews.com" + path
+    try:
+        response = LOCAL.session.get(url, timeout=(10, 40))
+        status, final = response.status_code, response.url
+        html = response.content.decode("utf-8", "surrogateescape")
+        error = ""
+    except requests.RequestException as exc:
+        status, final, html, error = 0, "", "", str(exc)
+    row = {
+        "path": path,
+        "status": status,
+        "final": final,
+        "html": html,
+        "error": error,
+        "fetched_at": datetime.now(UTC).isoformat(),
+        "sha256": hashlib.sha256(html.encode("utf-8", "surrogateescape")).hexdigest(),
+    }
+    if status in {401, 403, 406, 429}:
+        PAUSED.set()
+    if dest.exists():
+        old = read(path)
+        row["previous"] = [
+            *old.get("previous", []),
+            {k: old[k] for k in ("status", "fetched_at", "sha256")},
+        ]
+    tmp = dest.with_suffix(".part")
+    with gzip.open(tmp, "wt") as f:
+        json.dump(row, f)
+    tmp.replace(dest)
+    if status in {401, 403, 406, 429}:
+        raise RuntimeError(f"HTTP {status} on {path}. Paused after checkpoint.")
+
+
+SCHEMA = pa.schema(
+    [
+        ("url", pa.string()),
+        ("status", pa.int32()),
+        ("error", pa.string()),
+        ("final", pa.string()),
+        ("fetched_at", pa.string()),
+        ("sha256", pa.string()),
+        ("canonical", pa.string()),
+        ("published", pa.date32()),
+        ("title", pa.string()),
+        ("raw", pa.string()),
+    ]
+)
+
+
+def parse(html):
+    """Keep site-local publication date and distinguish it from broadcast date."""
+    soup = BeautifulSoup(
+        html, "html.parser", parse_only=SoupStrainer(["time", "h1", "link", "div"])
+    )
+    canonical = soup.select_one('link[rel="canonical"]')
+    title = soup.find("h1")
+    stamp = soup.select_one("time[datetime]")
+    published = datetime.fromisoformat(stamp["datetime"]).date() if stamp else None
+    paragraphs = [
+        " ".join(p.get_text(" ", strip=True).split())
+        for p in soup.select(".article-body p")
+        if not p.find_parent(class_="caption")
+    ]
+    return {
+        "canonical": canonical.get("href") if canonical else None,
+        "title": title.get_text(" ", strip=True) if title else None,
+        "published": published,
+        "raw": "\n".join(filter(None, paragraphs)),
+    }
+
+
+def classify_saved(checkpoint_file: Path, html_dir: Path, output: Path) -> None:
+    """Screen the original HTML because parsed JSONL can omit the date notice."""
+    if checkpoint_file.resolve() == output.resolve():
+        raise ValueError("Choose an output separate from the checkpoint")
+    rows = []
+    seen = set()
+    with checkpoint_file.open(encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            url = item["url"]
+            path = urlsplit(url).path
+            if path in seen:
+                raise ValueError(f"Repeated Fox path: {path}")
+            seen.add(path)
+            filename = hashlib.sha256(url.encode()).hexdigest() + ".html.gz"
+            if item.get("html_file") != filename:
+                raise ValueError(f"Missing or inconsistent capture reference: {url}")
+            with gzip.open(html_dir / filename, "rb") as raw:
+                html = raw.read()
+            page = {
+                **parse(html.decode("utf-8")),
+                "url": path,
+                "status": 200,
+                "sha256": hashlib.sha256(html).hexdigest(),
+            }
+            rows.append(classify(page))
+    if not rows:
+        raise ValueError("No saved pages")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temp = output.with_suffix(".parquet.part")
+    pq.write_table(pa.Table.from_pylist(rows), temp)
+    temp.replace(output)

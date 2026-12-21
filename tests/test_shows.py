@@ -1,9 +1,8 @@
 """Regression checks for show attribution independent of the Fox tag."""
 
-from pipeline.baseline.caption_matches import grams
-from pipeline.baseline.dialogue import screen
-from pipeline.baseline.shows import identify
-from pipeline.baseline.text_quality import windows
+from fox_news_transcripts.captions import grams
+from fox_news_transcripts.classify import identify
+from fox_news_transcripts.clean import screen, windows
 
 
 def test_hannity_and_colmes_is_distinct():
@@ -38,7 +37,7 @@ def test_promotion_cleanup_and_repetition():
 
 
 def test_fox_report_attribution():
-    from pipeline.recovery.classify_recovery import notice_info
+    from fox_news_transcripts.classify import notice_info
 
     assert (
         identify('A transcript from "The FOX Report With Shepard Smith"')

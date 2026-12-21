@@ -1,9 +1,8 @@
 from collections import Counter
 from datetime import date
 
-from pipeline.coverage.extended_days import expand, usual_slot
-from pipeline.history.interviews import queue, repeated
-from pipeline.history.sunday import excerpt
+from fox_news_transcripts.classify import excerpt, queue, repeated
+from fox_news_transcripts.recordings import expand, usual_slot
 
 
 def test_slot_conflicts_and_aliases():

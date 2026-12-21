@@ -1,7 +1,7 @@
 import csv
 import gzip
 
-from pipeline.recovery import recovery
+from fox_news_transcripts import discover as recovery
 
 
 def test_discovery_and_pilot(tmp_path, monkeypatch):
@@ -36,8 +36,8 @@ def test_discovery_and_pilot(tmp_path, monkeypatch):
 
 
 def test_historical_layout():
-    from pipeline.recovery.classify_recovery import classify
-    from pipeline.recovery.extract_recovery import parse
+    from fox_news_transcripts.classify import classify
+    from fox_news_transcripts.scrape import parse
 
     url = "/story/example"
     html = """
@@ -64,8 +64,8 @@ def test_historical_layout():
 
 
 def test_date_and_link_variants():
-    from pipeline.recovery.classify_recovery import notice_info
-    from pipeline.recovery.search_markers import strip_markers
+    from fox_news_transcripts.classify import notice_info
+    from fox_news_transcripts.clean import strip_markers
 
     show, day = notice_info(
         "This is a partial transcript from Hannity & Colmes, July, 8 2003"
@@ -88,7 +88,7 @@ def test_date_and_link_variants():
 
 
 def test_prefer_direct_same_day_only():
-    from pipeline.recovery.recovery_results import resolve
+    from fox_news_transcripts.deduplicate import resolve
 
     rows = [
         {

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from fox_news_transcripts.checkpoint import prepare_checkpoint
+from fox_news_transcripts.discover import prepare_checkpoint
 
 
 @pytest.mark.parametrize("tail", [b'{"id":', b'{"text":"\xe2\x82'])

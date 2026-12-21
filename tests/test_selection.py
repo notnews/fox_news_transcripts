@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from pipeline.coverage.selection import classify, recording_days, schedule
+from fox_news_transcripts.comparisons import classify, recording_days, schedule
 
 
 def test_calendar():

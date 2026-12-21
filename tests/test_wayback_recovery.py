@@ -5,9 +5,9 @@ from datetime import date
 
 import pytest
 
-from pipeline.recovery import replay_sources
-from pipeline.recovery.classify_recovery import notice_info
-from pipeline.recovery.wayback_recovery import replay_url
+from fox_news_transcripts import wayback as replay_sources
+from fox_news_transcripts.classify import notice_info
+from fox_news_transcripts.wayback import replay_url
 
 
 def closest(path):
@@ -96,7 +96,7 @@ def test_real_session_spacing(tmp_path, monkeypatch, interval, path):
 
     import requests
 
-    from pipeline.recovery import wayback_recovery as wb
+    from fox_news_transcripts import wayback as wb
 
     monkeypatch.setattr(wb, "CACHE", tmp_path)
     response = requests.Response()
@@ -122,7 +122,7 @@ def test_real_session_stops_and_remembers_delay(tmp_path, monkeypatch, delay, ex
     import requests
     from wayback.exceptions import RateLimitError
 
-    from pipeline.recovery import wayback_recovery as wb
+    from fox_news_transcripts import wayback as wb
 
     monkeypatch.setattr(wb, "CACHE", tmp_path)
     monkeypatch.setattr(wb.time, "time", lambda: 10000.0)
@@ -150,7 +150,7 @@ def test_real_session_stops_and_remembers_delay(tmp_path, monkeypatch, delay, ex
 def test_resume_skips_lookup(tmp_path, monkeypatch):
     from unittest.mock import Mock
 
-    from pipeline.recovery import wayback_recovery as wb
+    from fox_news_transcripts import wayback as wb
 
     monkeypatch.setattr(wb, "CACHE", tmp_path)
     path = "/story/known"
@@ -171,7 +171,7 @@ def test_resume_skips_lookup(tmp_path, monkeypatch):
 def test_low_disk_stops_before_request(monkeypatch):
     from unittest.mock import Mock
 
-    from pipeline.recovery import wayback_recovery as wb
+    from fox_news_transcripts import wayback as wb
 
     session = Mock()
     monkeypatch.setattr(wb.shutil, "disk_usage", lambda path: Mock(free=0))

@@ -1,4 +1,4 @@
-"""List transcript URLs through Fox News' article-search API.
+"""Discover candidates in Fox search results and historical sitemaps.
 
 ``https://www.foxnews.com/api/article-search`` pages through a category or a
 tag ten to thirty results at a time. The transcript category alone stops at
@@ -20,12 +20,54 @@ if TYPE_CHECKING:
 
     import scrapelib
 
-from fox_news_transcripts.checkpoint import prepare_checkpoint
+import csv
+import gzip
+import hashlib
+import re
+from collections import defaultdict
+from urllib.parse import urlsplit
+
+from bs4 import BeautifulSoup
+
+from fox_news_transcripts.clean import clean
+from fox_news_transcripts.sources import RECOVERY as OUT
+from fox_news_transcripts.sources import file_hash
 
 log = logging.getLogger(__name__)
 
 API_URL = "https://www.foxnews.com/api/article-search"
 TRANSCRIPT_CATEGORY = "fox-news/transcript"
+
+
+def prepare_checkpoint(path: Path) -> None:
+    """Keep complete rows and discard an incomplete, unterminated final record."""
+    if not path.exists() or not path.stat().st_size:
+        return
+    with path.open("r+b") as handle:
+        end = handle.seek(0, 2)
+        handle.seek(end - 1)
+        if handle.read(1) == b"\n":
+            return
+        start = end
+        while start:
+            lower = max(0, start - 8192)
+            handle.seek(lower)
+            chunk = handle.read(start - lower)
+            newline = chunk.rfind(b"\n")
+            if newline >= 0:
+                start = lower + newline + 1
+                break
+            start = lower
+        handle.seek(start)
+        tail = handle.read()
+        try:
+            json.loads(tail)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            handle.truncate(start)
+            log.warning("discarded incomplete final checkpoint record in %s", path)
+        else:
+            handle.seek(0, 2)
+            handle.write(b"\n")
 
 
 def load_seen_urls(path: Path) -> set[str]:
@@ -145,3 +187,130 @@ def discover(
         for tag in show_tags(category_items):
             run("tags", tag)
     return counts
+
+
+EXAMPLES = {
+    ("hannity-colmes", "2003-07-08"): "a-heated-debate",
+    ("hannity-colmes", "2003-07-09"): "balancing-the-books",
+    (
+        "fox-news-sunday",
+        "2003-06-08",
+    ): "transcript-colin-powell-talks-wmd-on-fox-news-sunday",
+    ("fox-news-sunday", "2003-04-13"): "transcript-gen-tommy-franks-on-fox-news-sunday",
+}
+
+FOX = "https://www.foxnews.com/"
+
+PAGES = range(204, 270)
+
+
+def inventory():
+    """Count each URL once and retain every source page for provenance."""
+    with gzip.open("data/pile/manifest.csv.gz", "rt") as f:
+        known = {r["url"] for r in csv.DictReader(f)}
+    slugs = {x.rsplit("/", 1)[-1] for x in known}
+    sources = defaultdict(set)
+    with (OUT / "sources.csv").open("w") as f:
+        writer = csv.writer(f)
+        writer.writerow(["sitemap", "sha256", "entries"])
+        for page in PAGES:
+            path = OUT / f"{page}.xml"
+            urls = re.findall(r"<loc>([^<]+)</loc>", path.read_text())
+            if not urls:
+                raise ValueError(f"Empty sitemap {page}")
+            writer.writerow(
+                [
+                    f"{FOX}sitemap.xml?type=articles&page={page}",
+                    file_hash(path),
+                    len(urls),
+                ]
+            )
+            for url in urls:
+                if url.startswith((FOX + "story/", FOX + "transcript/")):
+                    sources[urlsplit(url).path].add(page)
+    controls = {"/story/" + s for s in EXAMPLES.values()}
+    with (OUT / "inventory.csv").open("w") as f:
+        writer = csv.writer(f)
+        writer.writerow(
+            ["path", "pages", "known_url", "known_slug", "group", "control"]
+        )
+        for path, pages in sorted(sources.items()):
+            slug = path.rsplit("/", 1)[-1]
+            group = "other_story"
+            if path.startswith("/transcript/"):
+                group = "transcript_path"
+            elif slug.startswith("transcript-"):
+                group = "transcript_title"
+            writer.writerow(
+                [
+                    path,
+                    "|".join(map(str, sorted(pages))),
+                    path in known,
+                    slug in slugs,
+                    group,
+                    path in controls,
+                ]
+            )
+
+
+def pilot():
+    """Select by URL hash, independent of whether the body parses successfully."""
+    with (OUT / "inventory.csv").open() as f:
+        paths = [
+            row["path"]
+            for row in csv.DictReader(f)
+            if row["known_slug"] == "False"
+            and row["group"] == "transcript_title"
+            and row["control"] == "False"
+        ]
+    return sorted(paths, key=lambda x: hashlib.sha256(x.encode()).digest())[:30]
+
+
+def inspect():
+    """Preserve the source notice, which the general website parser removes."""
+    with (OUT / "pilot.csv").open("w") as f:
+        writer = csv.writer(f)
+        writer.writerow(["path", "sha256", "kind", "notice_date", "words", "opening"])
+        for url in pilot():
+            path = OUT / (url.split("/")[-1] + ".html")
+            if not path.exists():
+                writer.writerow([url, "", "missing", "", "", ""])
+                continue
+            soup = BeautifulSoup(path.read_bytes(), "html.parser")
+            lines = [
+                p.get_text(" ", strip=True) for p in soup.select(".article-body p")
+            ]
+            raw = "\n".join(lines)
+            kind, body, _, _, day, _ = clean(raw, "story", "")
+            writer.writerow(
+                [url, file_hash(path), kind, day, len(body.split()), raw[:180]]
+            )
+
+
+SHOW = re.compile(
+    r"(?:^|-)(?:fox-news-sunday|fns|hannity|colmes|oreilly|cavuto|greta|"
+    r"fox-news-watch|big-story|beltway-boys|on-the-record|special-report|"
+    r"your-world|journal-editorial-report)(?:-|$)"
+)
+
+FOLLOW_UP = re.compile(
+    r"(?:^|-)(?:glenn-beck|all-star-panel|brit-hume|fox-all-stars|"
+    r"john-gibson|shepard-smith|greg-gutfeld|geraldo-rivera|john-kasich|"
+    r"fox-news-live|van-susteren|fox-friends|fox-and-friends|"
+    r"interview-with|exclusive-interview|on-fnc|red-eye|studio-b)(?:-|$)"
+)
+
+
+def select(paths):
+    """Sample first, allowing a random draw to be a targeted page too."""
+    random = set(sorted(paths, key=lambda p: hashlib.sha256(p.encode()).digest())[:300])
+    return [
+        {
+            "path": p,
+            "random": p in random,
+            "named": bool(SHOW.search(p[7:])),
+            "follow_up": bool(FOLLOW_UP.search(p[7:])),
+        }
+        for p in sorted(paths)
+        if p in random or SHOW.search(p[7:]) or FOLLOW_UP.search(p[7:])
+    ]

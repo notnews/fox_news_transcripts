@@ -1,6 +1,6 @@
 from datetime import date
 
-from pipeline.baseline.pile import clean, digest
+from fox_news_transcripts.clean import clean, digest
 
 DIALOGUE = "\nSam Jones: " + "some words " * 13 + "\nHOST: " + "more words " * 13
 

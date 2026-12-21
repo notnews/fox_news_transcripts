@@ -1,8 +1,8 @@
 """Guard against false matches and changes in the observation window."""
 
-from pipeline.history.date_evidence import check, metadata
-from pipeline.history.history import changes
-from pipeline.recovery.classify_recovery import notice_info
+from fox_news_transcripts.captions import check, metadata
+from fox_news_transcripts.classify import notice_info
+from fox_news_transcripts.comparisons import changes
 
 
 def test_named_program_not_passing_reference():

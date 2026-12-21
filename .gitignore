@@ -12,8 +12,8 @@ _site/
 .DS_Store
 .ipynb_checkpoints/
 
-# Scrape output and logs never belong in git; the data live on Dataverse.
-data/
+# Only release documentation and reviewed schedule inputs belong in Git.
+/data/*
 *.log
 *.jsonl
 *.parquet
@@ -23,5 +23,7 @@ data/
 
 *.part
 
-!pipeline/coverage/program_periods.csv
-!pipeline/coverage/report_overlaps.csv
+!data/program_periods.csv
+!data/report_overlaps.csv
+!data/README.md
+!data/scripts.md

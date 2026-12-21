@@ -1,9 +1,9 @@
 import pytest
 
-from pipeline.history.story_coverage import stages
-from pipeline.recovery import fetch_recovery
-from pipeline.recovery.classify_recovery import beck_exchange, classify
-from pipeline.recovery.story_frame import select
+from fox_news_transcripts import scrape as fetch_recovery
+from fox_news_transcripts.classify import beck_exchange, classify
+from fox_news_transcripts.comparisons import stages
+from fox_news_transcripts.discover import select
 
 
 def test_hash_sample_independent_of_order():
@@ -74,7 +74,7 @@ def test_stop_after_rejection(tmp_path, monkeypatch):
 
 
 def test_recorded_interview_is_still_an_exchange():
-    from pipeline.history.speaker_evidence import evidence
+    from fox_news_transcripts.classify import evidence
 
     row = evidence(
         "GRETA VAN SUSTEREN, HOST: Welcome.\n(BEGIN VIDEOTAPE)\n"
@@ -91,7 +91,7 @@ def test_recorded_interview_is_still_an_exchange():
 
 
 def test_printing_variants():
-    from pipeline.history.speaker_evidence import evidence
+    from fox_news_transcripts.classify import evidence
 
     assert evidence("O`REILLY: Hello.\nHUCKABEE: Good evening.")["all_changes"] == 1
     assert evidence('HANNITY: Hi.\n"TIFFANY": Hello.')["all_changes"] == 1

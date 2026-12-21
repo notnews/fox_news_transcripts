@@ -2,8 +2,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from pipeline.duplicates.duplicates import retrieve, tokens, verify
-from pipeline.duplicates.resolve_duplicates import isolated, winner
+from fox_news_transcripts.deduplicate import isolated, retrieve, tokens, verify, winner
 
 
 def test_shortlist_and_spans(tmp_path):

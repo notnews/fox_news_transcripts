@@ -1,11 +1,20 @@
 """Checks for the show-date inventory and its transcript counts."""
 
 from datetime import date
+from functools import partial
+from pathlib import Path
 
 import pytest
 
-from pipeline.coverage import report_days
-from pipeline.coverage.report_matches import archival_label, local_time
+from fox_news_transcripts import comparisons as report_days
+from fox_news_transcripts.coverage import period_index
+from fox_news_transcripts.coverage import regular as lookup
+from fox_news_transcripts.recordings import archival_label, local_time
+from fox_news_transcripts.sources import read_csv
+
+PERIODS = read_csv(Path("data/program_periods.csv"))
+INDEX = period_index(PERIODS)
+regular = partial(lookup, index=INDEX)
 
 
 def test_utc_midnight_is_previous_evening():
@@ -51,7 +60,6 @@ def test_repeated_starts_in_hour_and_weekend():
 
 
 def test_telecast_boundaries():
-    from pipeline.coverage.telecasts import regular
 
     assert regular("the-five", "2017-04-21") == ("regular", "17")
     assert regular("the-five", "2017-04-24") == ("regular", "21")
@@ -62,8 +70,7 @@ def test_telecast_boundaries():
 
 
 def test_calendar_distinguishes_schedule_from_recordings():
-    from pipeline.coverage.schedule import calendar
-    from pipeline.coverage.telecasts import INDEX
+    from fox_news_transcripts.coverage import calendar
 
     source = [
         {
@@ -85,8 +92,6 @@ def test_calendar_distinguishes_schedule_from_recordings():
 
 
 def test_midnight_and_overlap():
-    from pipeline.coverage.schedule import period_index
-    from pipeline.coverage.telecasts import PERIODS, regular
 
     assert regular("fox-news-night", "2021-05-01") == ("regular", "00")
     assert regular("fox-news-night", "2021-05-03")[0] == "off_day"
