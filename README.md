@@ -1,23 +1,25 @@
 # Fox News Transcripts
 
-[![Data](https://img.shields.io/badge/data-Zenodo-blue)](https://doi.org/10.5281/zenodo.25470631)
+[![Data](https://img.shields.io/badge/data-Zenodo-blue)](https://doi.org/10.5281/zenodo.25500505)
 [![Code license](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-**[Request Fox News Transcripts V3.2 on Zenodo](https://doi.org/10.5281/zenodo.25470631)**. Sign in and describe your research project to request restricted access.
+**[Fox News Transcripts V3.3 on Zenodo](https://doi.org/10.5281/zenodo.25500505)**. Sign in to Zenodo, open the record and select [Request access](https://help.zenodo.org/docs/share/access-requests/request-access/). Describe your research project and intended use, agree to share your name and email with the owner, and submit. Track the decision under **My dashboard → My requests**.
 
-V3.2 contains **25,568 dated website transcripts and excerpts** with 94,990,418 words. It covers broadcast dates from January 1, 2003 through December 31, 2022. Several pages can cover one program on the same day.
+V3.3 preserves the **25,568 dated website transcripts and excerpts** with 94,990,418 words. It covers broadcast dates from January 1, 2003 through December 31, 2022. Several pages can cover one program on the same day.
+
+For the additional coverage evidence, download `fox-audit.zip`. Its `additions.csv` identifies 122 commercial documents on 111 additional Special Report dates in 2014–2015. Counting these references raises coverage from 377 to 488 of 522 scheduled weekdays. The supplement contains no commercial transcript text. Use `extended-coverage.csv` for the combined calendar (22,981 of 46,744 dates).
 
 Start with `dialogue.parquet` for text analysis. Extract `metadata.zip` and join `pages.csv` on `text_id` for source notices, program attribution, publication dates and experimental estimates of transcript extent. Use `coverage.csv` to include expected show-dates with no transcript.
 
-**Transcript coverage is 48.93%.** Across 30 programs, 22,870 of 46,744 expected show-dates have at least one transcript or excerpt. The denominator includes possible preemptions. The [release guide](data/README.md#transcript-coverage) explains how to calculate coverage by show and period and how to interpret missing dates.
+**Website transcript coverage is 48.93%.** Across 30 programs, 22,870 of 46,744 expected show-dates have at least one transcript or excerpt. The denominator includes possible preemptions. The [release guide](data/README.md#transcript-coverage) explains how to calculate coverage by show and period and how to interpret missing dates.
 
-V3.2 adds recovered dialogue, including transcripts published under ordinary story URLs. It changes the date window and table structure. For the 2003–2024 publication sample, recaps and caption files, use [V3.1](https://doi.org/10.5281/zenodo.25403767) and its [original documentation](https://github.com/notnews/fox_news_transcripts/blob/31be30ae6e6e373055bf47c6b8c6b0c433ad2bea/README.md).
+V3.2 added recovered dialogue, including transcripts published under ordinary story URLs, and changed the date window and table structure. For the 2003–2024 publication sample, recaps and caption files, use [V3.1](https://doi.org/10.5281/zenodo.25403767) and its [original documentation](https://github.com/notnews/fox_news_transcripts/blob/31be30ae6e6e373055bf47c6b8c6b0c433ad2bea/README.md).
 
 ## Code and replication
 
 The [collection and processing code](src/fox_news_transcripts/) lives in one Python package. Start with [discovery](src/fox_news_transcripts/discover.py), [collection](src/fox_news_transcripts/scrape.py), [dialogue classification](src/fox_news_transcripts/classify.py) or [duplicate detection](src/fox_news_transcripts/deduplicate.py). The [coverage rules](src/fox_news_transcripts/coverage.py) define expected dates. [Caption comparisons](src/fox_news_transcripts/captions.py) and [extent estimates](src/fox_news_transcripts/extent.py) describe how much of each program appears online.
 
-### Reproduce V3.2
+### Reproduce the website tables in V3.2 and V3.3
 
 Readers with the data and both ZIP files can [regenerate eight tables](data/scripts.md) offline. The [data dictionary](data/README.md) describes how to join the files.
 
@@ -29,7 +31,7 @@ Maintainers can run the following commands from the repository root with the sav
 | `make archive-check` | Verify an existing build, including all four sets of coverage denominators. |
 | `make duplicates` | Write potential copies and matching passages to `data/duplicates/` for review. Leaves inclusion decisions unchanged. |
 
-The release files are `dialogue.parquet`, `metadata.zip`, `scripts.zip` and `SHA256SUMS.txt` under `data/fox_2003_2022/`. Access remains restricted to research use.
+V3.3 preserves the four V3.2 files `dialogue.parquet`, `metadata.zip`, `scripts.zip` and `SHA256SUMS.txt` under `data/fox_2003_2022/`. The checksum file covers the three original downloads only. The separate V3.3 supplement, `fox-audit.zip`, is available on [Zenodo](https://doi.org/10.5281/zenodo.25500505). Access remains restricted to research use.
 
 The build reads [program periods](data/program_periods.csv), saved V3.1 texts and recording inventories in `data/pile/`, and restricted recovery inputs in `data/audit/`. These include the four reviewed text sources, date decisions, original notice prefixes, recording crosswalks, Vanderbilt counts and saved captions. [Source locations](src/fox_news_transcripts/sources.py) and [assembly rules](src/fox_news_transcripts/export.py) document the dependencies. V3.1 alone cannot reproduce later recoveries. The [Fox Report review pairs](data/report_overlaps.csv) preserve manual evidence separately.
 
@@ -39,6 +41,7 @@ Git commit `1b3e60e22005d87c29256a4383cc15c4da99f9f4` preserves the earlier coll
 
 | Release | Files | Coverage | Count | DOI |
 |---|---|---|---|---|
+| V3.3 | V3.2 files plus the Special Report audit | 2003–2022 | 25,568 pages and 122 external references | [Zenodo](https://doi.org/10.5281/zenodo.25500505) |
 | V3.2 | Dated dialogue, schedule, recording references, coverage, summaries and scripts | 2003–2022 | 25,568 pages | [Zenodo](https://doi.org/10.5281/zenodo.25470631) |
 | Combined V3.1 | Dialogue, recaps, related pages, manifest, broadcast index and separate caption sample | 2003–2024 | 22,467 screened texts | [Zenodo](https://doi.org/10.5281/zenodo.25403767) |
 | Earlier collection | Parsed transcripts and raw HTML | 2003 onward | 24,530 indexed URLs | [Q2KIES](https://doi.org/10.7910/DVN/Q2KIES) |
@@ -71,7 +74,8 @@ Historical text files join on the URL's final path segment. Publication dates ca
 
 | Era | Method |
 |---|---|
-| V3.2 | Dated dialogue, schedule, recording references, coverage, summaries and scripts | 2003–2022 | 25,568 pages | [Zenodo](https://doi.org/10.5281/zenodo.25470631) |
+| V3.3 | Match Special Report references to previously uncovered weekdays |
+| V3.2 | Date website dialogue by broadcast and compare it with program schedules |
 | Combined V3.1 | Reconcile both indexes, screen text for dialogue and link possible recordings |
 | Earlier collection | Discover transcript links and download HTML |
 | 2025 | Article-search category plus show-tag queries; HTML-to-text notebooks |
@@ -128,7 +132,7 @@ Run the relevant parser tests after code changes.
 
 ## Citation
 
-Use [CITATION.cff](CITATION.cff) for V3.2. Cite [Harvard Dataverse V2.1](https://doi.org/10.7910/DVN/Q2KIES) for historical files.
+Use [CITATION.cff](CITATION.cff) for V3.3. Cite [Harvard Dataverse V2.1](https://doi.org/10.7910/DVN/Q2KIES) for historical files.
 
 ## License
 
