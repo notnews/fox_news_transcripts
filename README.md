@@ -36,18 +36,24 @@ For comparisons across networks, use [CNN](https://github.com/notnews/cnn_transc
 
 [Download the credit table](https://raw.githubusercontent.com/notnews/fox_news_transcripts/main/data/transcription_metadata.csv) and join it one-to-one to V3.2 or V3.3 `pages.csv` on `text_id`. This GitHub companion covers the 25,568 website pages. The 122 external references in V3.3 are outside its scope.
 
-`credit_name` records the organization named in a recognized non-Fox copyright line. Read it together with `credit_basis`.
+**These labels come from hand-written regular expressions and phrase searches.** All 25,568 pages have a row. We have spot-checked examples, but we have no estimate of how often the rules miss or misclassify credits or editing notices. Changes in Fox's page templates can look like changes in transcription practices.
+
+`credit_name` records the organization named in a recognized non-Fox copyright notice. Read it together with `credit_basis`.
 
 | Credit basis | Pages | Evidence |
 |---|---:|---|
 | `transcription_copyright` | 6,564 | The line explicitly says “Transcription Copyright.” |
 | `accuracy_statement` | 5 | The credit assigns responsibility for transcription accuracy to Voxant. |
-| `copyright_only` | 16,202 | The organization holds a copyright. Who transcribed the program remains unknown. |
+| `copyright_only` | 16,202 | A copyright notice names the organization. Who transcribed the program remains unknown. |
 | `unmatched` | 2,797 | No recognized credit line in the retained material. The name is blank. |
 
-The [parser](src/fox_news_transcripts/credits.py) matches each page to its retained collection and URL. It uses the credit line even when a later rights clause mentions another company. For example, 14 pages credit ASC LLC for transcription and mention Voxant later. None of these categories tells us whether someone listened to audio, edited captions or used speech recognition.
+**How we extract credits.** The [parser](src/fox_news_transcripts/credits.py) retrieves the saved text by collection and URL, collapses whitespace and replaces em dashes with hyphens. It searches anywhere in that text for “Copyright” followed by a four-digit year and one of nine hard-coded organization names, ignoring case. It checks for “Transcription” immediately before “Copyright” or, failing that, the exact phrase “takes sole responsibility for the accuracy of the transcription” within the next 180 characters after the name.
 
-`notice_label` repeats the released opening label. `edited_for_clarity` is 1 when the retained opening contains “edited for clarity” (case insensitive). A zero leaves editing unknown. On July 23, 2007, Fox labeled the Hannity & Colmes interview with Dick Morris a rush transcript and the Frank Luntz segment a partial transcript edited for clarity. Both credit Voxant. Treat editing disclosures as page-specific.
+This rule can miss a new name, a different spelling or a truncated footer. It can also pick up a quoted notice in the body. On 14 pages the transcription credit names ASC LLC while a later rights clause mentions Voxant. The rule records ASC LLC. Even an explicit credit leaves open whether someone listened to audio, edited captions or used speech recognition.
+
+**How we extract notices.** `notice_label` copies the [first matching transcript or excerpt label](src/fox_news_transcripts/extent.py) from the first 230 characters of the saved opening after whitespace cleanup. `edited_for_clarity` is 1 only when that window contains “edited for clarity” (case insensitive). A zero leaves editing unknown. On July 23, 2007, Fox labeled the Hannity & Colmes interview with Dick Morris a rush transcript and the Frank Luntz segment a partial transcript edited for clarity. Both credit Voxant.
+
+**What we checked.** The [tests](tests/test_credits.py) cover selected wording variants, repeated and conflicting credits, and missing or duplicate page keys. We verified a one-to-one join with the released pages. For comparisons over time, inspect a sample of matched and unmatched pages in each period, especially around abrupt changes in the counts.
 
 ## Code and replication
 
