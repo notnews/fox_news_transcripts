@@ -15,6 +15,40 @@ Start with `dialogue.parquet` for text analysis. Extract `metadata.zip` and join
 
 V3.2 added recovered dialogue, including transcripts published under ordinary story URLs, and changed the date window and table structure. For the 2003–2024 publication sample, recaps and caption files, use [V3.1](https://doi.org/10.5281/zenodo.25403767) and its [original documentation](https://github.com/notnews/fox_news_transcripts/blob/31be30ae6e6e373055bf47c6b8c6b0c433ad2bea/README.md).
 
+## Which Fox News data should I use?
+
+| Research question | Where to start | What to check |
+|---|---|---|
+| What did Fox publish? | [Website transcripts and excerpts](https://doi.org/10.5281/zenodo.25500505), 2003–2022. Join `dialogue.parquet` to `pages.csv` on `text_id`. | Several pages can cover parts of one show. Check `notice_label` and `extent` before treating a page as an episode. |
+| Which broadcasts might be missing? | Start with every row in `coverage.csv`, including zeros. [Program periods](data/program_periods.csv) define the expected schedule. | Count each expected show-date once. A preemption can leave an expected date with no broadcast. Use `recordings.csv` to investigate individual airings. |
+| Is there earlier caption evidence? | [UCLA / LACC](https://github.com/notnews/lacc#coverage), September 29, 2006 through February 29, 2012 for FOXNEWS. Filter `coverage/show_day.parquet` to `channel = 'FOXNEWS'` and `with_text > 0`. | Public counts identify 13,845 nonempty rows on 1,611 dates. The original captions are unavailable from that repo. Check program labels and dates before linking. |
+| What text accompanied a broadcast? | [Internet Archive TV News](https://archive.org/details/tvarchive) and [archive_news_cc](https://github.com/notnews/archive_news_cc), collected across networks in 2009–2023. Open `https://archive.org/details/<identifier>` using `recordings.csv`. | The [Archive indexes closed captions](https://ianews.wordpress.com/2014/04/01/introducing-the-new-tv-news-archive/). Captions can contain ads, lag, omissions and errors. Check audio for exact wording. [tv_ads](https://github.com/notnews/tv_ads) requires a suitable Fox ad index. |
+| When did a show air and who appeared on screen? | [Stanford Cable TV News Analyzer](https://tvnews.stanford.edu/data) from 2010 and [stanford_tv_news](https://github.com/notnews/stanford_tv_news) for video metadata and screen time. | Match Stanford's `archive_id` to the Archive `identifier`. Both use the same recordings. Count a shared ID once. Screen time does not establish who spoke. |
+| What stories aired on the evening news? | [Vanderbilt segment abstracts](https://github.com/notnews/vandy_tv_news_abstracts) and [our Fox Report check](data/README.md). | Abstracts summarize segments. The 6 p.m. timing rule is a proxy for Fox Report and leaves the coverage denominator unchanged. |
+
+**Example for early Fox Report research.** LACC has text under `REPORTWITHSHEPARDSMITH` on 579 distinct dates before 2009. These are leads for locating broadcasts. A positive count alone establishes neither a complete episode nor a Fox website transcript.
+
+**Example for language research.** The [July 11, 2011 recording of The Five](https://archive.org/details/FOXNEWS_20110711_210000_The_Five) starts with a caption credit to Closed Captioning Services. [Fox's debt segment](https://www.foxnews.com/transcript/the-five-takes-on-americas-debt-dilemma) carries a CQ-Roll Call copyright. For a comparison over time, hold the program and Eastern start hour fixed, match the same spoken passages, and compare each text with the audio where they disagree. Keep ads and speaker labels out of the language measure.
+
+For comparisons across networks, use [CNN](https://github.com/notnews/cnn_transcripts) and [MSNBC](https://github.com/notnews/msnbc_transcripts) for website publication or the same caption collection for all networks. For related analyses, see [speaker and mention counts](https://github.com/notnews/covered) and [Fox campaign headlines and readership](https://github.com/notnews/horse_race).
+
+### Reading the website credits
+
+[Download the credit table](https://raw.githubusercontent.com/notnews/fox_news_transcripts/main/data/transcription_metadata.csv) and join it one-to-one to V3.2 or V3.3 `pages.csv` on `text_id`. This GitHub companion covers the 25,568 website pages. The 122 external references in V3.3 are outside its scope.
+
+`credit_name` records the organization named in a recognized non-Fox copyright line. Read it together with `credit_basis`.
+
+| Credit basis | Pages | Evidence |
+|---|---:|---|
+| `transcription_copyright` | 6,564 | The line explicitly says “Transcription Copyright.” |
+| `accuracy_statement` | 5 | The credit assigns responsibility for transcription accuracy to Voxant. |
+| `copyright_only` | 16,202 | The organization holds a copyright. Who transcribed the program remains unknown. |
+| `unmatched` | 2,797 | No recognized credit line in the retained material. The name is blank. |
+
+The [parser](src/fox_news_transcripts/credits.py) matches each page to its retained collection and URL. It uses the credit line even when a later rights clause mentions another company. For example, 14 pages credit ASC LLC for transcription and mention Voxant later. None of these categories tells us whether someone listened to audio, edited captions or used speech recognition.
+
+`notice_label` repeats the released opening label. `edited_for_clarity` is 1 when the retained opening contains “edited for clarity” (case insensitive). A zero leaves editing unknown. On July 23, 2007, Fox labeled the Hannity & Colmes interview with Dick Morris a rush transcript and the Frank Luntz segment a partial transcript edited for clarity. Both credit Voxant. Treat editing disclosures as page-specific.
+
 ## Code and replication
 
 The [collection and processing code](src/fox_news_transcripts/) lives in one Python package. Start with [discovery](src/fox_news_transcripts/discover.py), [collection](src/fox_news_transcripts/scrape.py), [dialogue classification](src/fox_news_transcripts/classify.py) or [duplicate detection](src/fox_news_transcripts/deduplicate.py). The [coverage rules](src/fox_news_transcripts/coverage.py) define expected dates. [Caption comparisons](src/fox_news_transcripts/captions.py) and [extent estimates](src/fox_news_transcripts/extent.py) describe how much of each program appears online.
@@ -29,6 +63,7 @@ Maintainers can run the following commands from the repository root with the sav
 |---|---|
 | `make archive` | Rebuild dialogue from the reviewed source tables, regenerate expected dates and recording matches, measure caption overlap, validate and package the release. |
 | `make archive-check` | Verify an existing build, including all four sets of coverage denominators. |
+| `make credits` | Rebuild the GitHub credit table from `pages.csv` and the retained source files listed in [credits.py](src/fox_news_transcripts/credits.py). The release ZIP files alone omit the footers. |
 | `make duplicates` | Write potential copies and matching passages to `data/duplicates/` for review. Leaves inclusion decisions unchanged. |
 
 V3.3 preserves the four V3.2 files `dialogue.parquet`, `metadata.zip`, `scripts.zip` and `SHA256SUMS.txt` under `data/fox_2003_2022/`. The checksum file covers the three original downloads only. The separate V3.3 supplement, `fox-audit.zip`, is available on [Zenodo](https://doi.org/10.5281/zenodo.25500505). Access remains restricted to research use.

@@ -1,4 +1,4 @@
-.PHONY: check archive archive-check duplicates
+.PHONY: check archive archive-check credits duplicates
 
 check:
 	uv sync --frozen --group dev
@@ -11,6 +11,9 @@ archive:
 
 archive-check:
 	uv run --frozen python -m fox_news_transcripts.validate data/fox_2003_2022
+
+credits:
+	uv run --frozen python -m fox_news_transcripts.credits
 
 duplicates:
 	uv run --frozen --group duplicates python -m fox_news_transcripts.deduplicate \

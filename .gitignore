@@ -12,7 +12,7 @@ _site/
 .DS_Store
 .ipynb_checkpoints/
 
-# Only release documentation and reviewed schedule inputs belong in Git.
+# Release documentation, derived credits and reviewed schedule inputs belong in Git.
 /data/*
 *.log
 *.jsonl
@@ -27,3 +27,4 @@ _site/
 !data/report_overlaps.csv
 !data/README.md
 !data/scripts.md
+!data/transcription_metadata.csv
