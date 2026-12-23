@@ -28,3 +28,5 @@ _site/
 !data/README.md
 !data/scripts.md
 !data/transcription_metadata.csv
+!data/program_aliases.csv
+!data/schedule_changes.csv

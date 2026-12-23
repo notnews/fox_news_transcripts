@@ -1,4 +1,4 @@
-.PHONY: check archive archive-check credits duplicates
+.PHONY: check archive archive-check credits duplicates inventory
 
 check:
 	uv sync --frozen --group dev
@@ -14,6 +14,9 @@ archive-check:
 
 credits:
 	uv run --frozen python -m fox_news_transcripts.credits
+
+inventory:
+	uv run --frozen python -m fox_news_transcripts.inventory
 
 duplicates:
 	uv run --frozen --group duplicates python -m fox_news_transcripts.deduplicate \

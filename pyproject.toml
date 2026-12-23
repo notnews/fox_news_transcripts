@@ -28,7 +28,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/notnews/fox_news_transcripts"
 Repository = "https://github.com/notnews/fox_news_transcripts"
-Data = "https://doi.org/10.5281/zenodo.25500505"
+Data = "https://doi.org/10.5281/zenodo.25551634"
 
 [project.scripts]
 fox-news-transcripts = "fox_news_transcripts.cli:main"

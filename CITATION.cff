@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 message: Cite the versioned Zenodo release when using these data. The repository contains the collection and
   conversion code.
-title: "Fox News Transcripts, 2003–2022: Broadcast Dialogue and Extended Special Report Coverage"
-doi: 10.5281/zenodo.25500505
+title: "Fox News Transcripts, 2003–2022: Website Transcripts and Broadcast Caption Inventory"
+doi: 10.5281/zenodo.25551634
 type: dataset
-version: '3.3'
-date-released: 2026-12-21
+version: '3.4'
+date-released: 2026-12-22
 authors:
 - family-names: Sood
   given-names: Gaurav

@@ -1,4 +1,30 @@
-# Fox News website dialogue | 2003–2022
+# Fox News website dialogue and caption inventory | 2003–2022
+
+## Caption inventory
+
+[Version 3.4](https://doi.org/10.5281/zenodo.25551634) adds `fox-inventory.zip` to the five V3.3 files. Extract it separately and work inside `inventory/`. Run `shasum -a 256 -c SHA256SUMS.txt` there to check its contents. Research access is restricted. The supplement provides metadata and comparisons. The downloadable text in `dialogue.parquet` comes from the Fox website. UCLA captions, Internet Archive captions and commercial transcripts are excluded.
+
+Start with `broadcasts.csv`. Each row is one expected show and Eastern date. There are 30 shows. Preemptions can leave scheduled dates without a broadcast. To reproduce `with_text`, count each row once if any of `n_transcripts`, `slot_with_text` or `ucla_slot_text` is positive. These count website pages, Archive recording IDs and UCLA files respectively. A caption candidate must match the program, date and scheduled start hour. A blank slot count means the hour could not be tested. Excerpts and partial captions qualify. An incorrect recording label can also pass.
+
+| Caption sources within date range | Dates inclusive | Expected | With candidate text | Missing |
+|---|---|---:|---:|---:|
+| Neither | 2003-01-01 to 2006-09-28 | 8,146 | 2,515 | 5,631 |
+| UCLA | 2006-09-29 to 2009-07-01 | 5,911 | 4,316 | 1,595 |
+| Both | 2009-07-02 to 2012-02-29 | 5,892 | 5,630 | 262 |
+| Internet Archive | 2012-03-01 to 2022-12-31 | 26,795 | 18,008 | 8,787 |
+| **Total** | | **46,744** | **30,469** | **16,275** |
+
+The website contributes 22,870 dates, Archive extracts add 5,540 and UCLA adds another 2,059 in that order. Each source window uses the limits of this collection. The sources cover different programs and years. The saved Archive extracts are selective, especially after 2014. Changes in this table cannot establish changes in Fox publishing behavior.
+
+* `gaps.csv` assigns one review category to each missing date. `retrieval.csv` lists 7,995 recording IDs for 7,980 dates without observations in the saved extracts. Their caption availability remains unknown. The 5,631 dates before either caption collection still count in the denominator.
+* Join `recordings.csv` to `observations.csv` by `identifier`. This expanded recording inventory is separate from the older file of the same name inside `metadata.zip`. Multiple extracts and text versions can describe one ID. Use `https://archive.org/details/<identifier>` to investigate. Stanford and Archive can index the same recording.
+* `ucla_recordings.csv` uses a release-specific `ucla_row`. Of 14,531 files, 14,010 have at least one nonblank cue. Check clock agreement, nonempty cues and decoding errors. `lacc.csv` contains historical counts from a separate processed export. Do not add those counts to the original files.
+* `caption_pairs.csv` compares distinct five-word phrases for 3,746 Archive versions across 3,175 dates. Join on `identifier` and `sha256` for the Archive version, and `ucla_row` for UCLA. `prior_ucla_row` refers to the same show seven days earlier when available. `caption_pairs_2011.csv` repeats the 2011 subset with ordered word matches. On June 8, 2011, Special Report shared only 1,262 of 7,016 UCLA phrases, yet 5,155 words matched in order. Inspect weak matches before dropping them. Both sources can contain errors.
+* Join `transcription_metadata.csv` to the website `pages.csv` by `text_id`. Credits and editing flags use text patterns and can miss variants. `program_aliases.csv` and `schedule_changes.csv` document title mappings and schedule exceptions. `inputs.csv` identifies build inputs by path and hash, including private inputs.
+
+See the [collection and matching methods](https://github.com/notnews/fox_news_transcripts/blob/main/data/scripts.md#caption-inventory) and the [source guide](https://github.com/notnews/fox_news_transcripts#which-fox-news-data-should-i-use). The separate Special Report commercial references in `fox-audit.zip` do not count toward this text inventory.
+
+## Website files
 
 [Version 3.2](https://doi.org/10.5281/zenodo.25470631) contains 25,568 distinct dated pages and 94,990,418 whitespace-delimited words. A page might contain one interview, a segment or a longer broadcast. For analysis start with dialogue.parquet and join pages.csv on text_id. For coverage start with coverage.csv. The historical collection and the recording indexes are incomplete. Files are restricted to research use. Run `shasum -a 256 -c SHA256SUMS.txt` alongside the downloads before extracting the ZIPs.
 
