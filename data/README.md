@@ -1,8 +1,27 @@
-# Fox News website dialogue and caption inventory | 2003–2022
+# Fox News dialogue, captions and recovery | 2003–2022
+
+## Recovered texts
+
+[Version 3.5](https://doi.org/10.5281/zenodo.25598030) preserves the six previous downloads. The new restricted research files include the reading collection, source captions, previous versions, the two original NewsBank word archives, correction records and the evidence for accepting or setting aside each program-date. Start with `EARLY-V3.5.md`. The frozen original review in `README-V3.5.md` precedes the additional early interviews.
+
+1. Extract `fox-early.zip`. In `early/dates_with_early.csv`, each row represents a scheduled show and Eastern date. Sum `supported` for the combined count of 38,003, or `baseline_supported` for the first 37,400. The 8,741 remaining dates can include preemptions. [Program-year totals](https://github.com/notnews/tv_news/blob/87c07c403a6e97099e81ac4debf1e544a3fb22ae/coverage/fox_early.csv) include every year. Only the early-gap fields stop on July 1, 2009.
+2. Join `early/selected_with_early.csv` by `show,date`. The 41,194 parts have unique `show,date,part` keys. Use `file` and `sha256` to select the text in the specified Parquet file. `early.parquet` is inside `early/`. The reading, in-slot caption and other-airing files are at the download root after assembly. Unselected candidates remain in the research files. Appending entire files can duplicate material.
+3. Extract `fox-recovery.zip` for the earlier panel, caption quality, superseded assignments and decisions. The [page crosswalk](https://github.com/notnews/tv_news/blob/87c07c403a6e97099e81ac4debf1e544a3fb22ae/coverage/fox_early_pages.csv) shows early additions and preserves the printed date separately from the reviewed date. A `correct_year` entry needs strong text overlap. A `saturday_year` entry is provisional. Requiring strong agreement with the processed NewsBank words for every new date retains 447 of the 603 additions.
+4. For early retrieval leads, `early/newsbank_targets.csv` identifies 1,524 remaining dates with NewsBank record numbers. The [first 101 dates](https://github.com/notnews/tv_news/blob/87c07c403a6e97099e81ac4debf1e544a3fb22ae/coverage/fox_early.md#what-remains-recoverable) each have at least one item with a reported length of 4,000 or more. These IDs have yet to be checked against a current subscription. The two original archives contain processed words. Neither the indexes nor the titles count as recovered transcripts.
+5. `tv-followup.zip` addresses a separate set of 269 weekday-evening recording flags for CNN and Fox in 2022–2025. The 20 provisional late AC360 repeat links affect episode recovery only. `vanderbilt-checks.zip` documents missing dates, placeholders, title conflicts and checks against other shows.
+
+Two downloads are split into numbered parts. From a fresh download directory, verify and join them before using `FILES-V3.5.sha256`. `EARLY-V3.5.sha256` checks the additional ZIP, guide and extracted early files.
+
+```sh
+shasum -a 256 -c PARTS-V3.5.sha256
+cat fox_captions_extended.parquet.part0[1-5] > fox_captions_extended.parquet
+cat fox-caption-sources.zip.part0[1-9] > fox-caption-sources.zip
+shasum -a 256 -c FILES-V3.5.sha256
+```
 
 ## Caption inventory
 
-[Version 3.4](https://doi.org/10.5281/zenodo.25551634) adds `fox-inventory.zip` to the five V3.3 files. Extract it separately and work inside `inventory/`. Run `shasum -a 256 -c SHA256SUMS.txt` there to check its contents. Research access is restricted. The supplement provides metadata and comparisons. The downloadable text in `dialogue.parquet` comes from the Fox website. UCLA captions, Internet Archive captions and commercial transcripts are excluded.
+[Version 3.4](https://doi.org/10.5281/zenodo.25551634) adds `fox-inventory.zip` to the five V3.3 files. Extract it separately and work inside `inventory/`. Run `shasum -a 256 -c SHA256SUMS.txt` there to check its contents. Research access is restricted. The supplement provides metadata and comparisons. The downloadable text in `dialogue.parquet` comes from the Fox website. V3.4 excluded UCLA captions, Internet Archive captions and commercial transcripts. V3.5 adds recovery files separately.
 
 Start with `broadcasts.csv`. Each row is one expected show and Eastern date. There are 30 shows. Preemptions can leave scheduled dates without a broadcast. To reproduce `with_text`, count each row once if any of `n_transcripts`, `slot_with_text` or `ucla_slot_text` is positive. These count website pages, Archive recording IDs and UCLA files respectively. A caption candidate must match the program, date and scheduled start hour. A blank slot count means the hour could not be tested. Excerpts and partial captions qualify. An incorrect recording label can also pass.
 
@@ -65,7 +84,7 @@ The [wider recovery study](https://github.com/notnews/tv_news/blob/97aef78cef8a6
 
 A recording title alone can mislead. On June 20, 2010 the [3 a.m. file labeled FOX Report](https://archive.org/details/FOXNEWS_20100620_070000_FOX_Report) opens with a story about a death sentence. Just two of its 5,283 distinct five-word sequences occur in the [previous evening’s Fox Report](https://archive.org/details/FOXNEWS_20100619_230000_FOX_Report). There is no basis here to credit the Sunday evening program or link this file as a repeat.
 
-The [Vanderbilt source review](https://github.com/notnews/tv_news/blob/97aef78cef8a67c553bd691114041234faf16e56/coverage/vanderbilt.md) separately checks recent excerpts against dialogue. Three caption attributions in 2022 rely on that evidence. Excluding those matches would reduce the recovery total from 37,400 to 37,397. The schedule stays fixed. Neither a missing calendar entry nor a missing abstract establishes that a show failed to air.
+The [Vanderbilt source review](https://github.com/notnews/tv_news/blob/97aef78cef8a67c553bd691114041234faf16e56/coverage/vanderbilt.md) separately checks recent excerpts against dialogue. Three caption attributions in 2022 rely on that evidence. Excluding those matches reduces the initial recovery count from 37,400 to 37,397 and the V3.5 count from 38,003 to 38,000. The schedule stays fixed. Neither a missing calendar entry nor a missing abstract establishes that a show failed to air.
 
 ## Texts and provenance
 
@@ -97,4 +116,4 @@ Coverage is selective. The early explicit excerpt notices and the measured capti
 
 In the four summaries, show is the program or all. year is YYYY and month is YYYY-MM. regular_dates equals represented_dates plus zero_page_dates. recorded_in_slot counts dates with an expected recording and represented_in_slot counts those that also have a page. Both describe recording evidence. n_transcripts, words, mean_words and median_words cover all dated pages, including outside_regular. Mean and median are blank for zero pages. explicit_excerpts, delayed_caption and measured_pages count flags or nonmissing caption measures. The last five columns count the mutually exclusive extent estimates. Early recording gaps and the sharp fall in web coverage in 2022 limit comparisons.
 
-Run `python summarize.py .` from the extracted metadata directory to reproduce the four summaries. With PyArrow installed and dialogue.parquet alongside them, run `python validate.py .` to check IDs, words, dates, recording references and denominators. For an offline rebuild of classifications, calendar, coverage and summaries, follow README.md in scripts.zip. The rebuild uses supplied recording references and caption comparisons. Raw captures, captions and collection history are excluded.
+Run `python summarize.py .` from the extracted metadata directory to reproduce the four summaries. With PyArrow installed and dialogue.parquet alongside them, run `python validate.py .` to check IDs, words, dates, recording references and denominators. For an offline rebuild of classifications, calendar, coverage and summaries, follow README.md in scripts.zip. The rebuild uses supplied recording references and caption comparisons. The website rebuild uses no raw captures, captions or collection history. V3.5 distributes the recovery materials separately.

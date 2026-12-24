@@ -1,19 +1,21 @@
 # Fox News Transcripts
 
-[![Data](https://img.shields.io/badge/data-Zenodo-blue)](https://doi.org/10.5281/zenodo.25551634)
+[![Data](https://img.shields.io/badge/data-Zenodo-blue)](https://doi.org/10.5281/zenodo.25598030)
 [![Code license](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-**[Fox News Transcripts V3.4 on Zenodo](https://doi.org/10.5281/zenodo.25551634)**. Sign in to Zenodo, open the record and select [Request access](https://help.zenodo.org/docs/share/access-requests/request-access/). Describe your research project and intended use, agree to share your name and email with the owner, and submit. Track the decision under **My dashboard → My requests**.
+**[Fox News Transcripts V3.5 on Zenodo](https://doi.org/10.5281/zenodo.25598030)**. Sign in to Zenodo, open the record and select [Request access](https://help.zenodo.org/docs/share/access-requests/request-access/). Describe your research project and intended use, agree to share your name and email with the owner, and submit. Track the decision under **My dashboard → My requests**.
 
-V3.4 preserves the **25,568 dated website transcripts and excerpts** with 94,990,418 words. It covers broadcast dates from January 1, 2003 through December 31, 2022. Several pages can cover one program on the same day.
+**V3.5 adds the [recovered texts and decisions](data/README.md#recovered-texts).** Across 30 shows, 38,003 of 46,744 scheduled program-dates have some supported text. This includes excerpts. The [early Fox review](https://github.com/notnews/tv_news/blob/87c07c403a6e97099e81ac4debf1e544a3fb22ae/coverage/fox_early.md) added 603 dates, with [a source link for each excerpt](https://github.com/notnews/tv_news/blob/87c07c403a6e97099e81ac4debf1e544a3fb22ae/coverage/fox_early_pages.csv). Start with `EARLY-V3.5.md` and `fox-early.zip`. For coverage, use `early/dates_with_early.csv`. For text, use `early/selected_with_early.csv`.
 
-**New in V3.4** — [Fox caption inventory and gaps](data/README.md#caption-inventory). Extract `fox-inventory.zip` separately. Start with `inventory/broadcasts.csv` for all 46,744 expected show-dates. Website dialogue or matching caption text was observed on 30,469 dates (65.18%). Only the website dialogue is distributed as text. The supplement identifies recordings, source overlaps and gaps, including 7,980 dates with matching recording IDs absent from the saved caption extracts. The full Internet Archive exports have yet to be searched for these IDs.
+V3.5 preserves the **25,568 dated website transcripts and excerpts** with 94,990,418 words. It covers broadcast dates from January 1, 2003 through December 31, 2022. Several pages can cover one program on the same day.
 
-For the additional coverage evidence, download `fox-audit.zip`. Its `additions.csv` identifies 122 commercial documents on 111 additional Special Report dates in 2014–2015. Counting these references raises coverage from 377 to 488 of 522 scheduled weekdays. The supplement contains no commercial transcript text. Use `extended-coverage.csv` for the combined calendar (22,981 of 46,744 dates).
+The earlier [V3.4 inventory](data/README.md#caption-inventory) identified 30,469 dates with website text or candidate captions. The [initial recovery review](https://github.com/notnews/tv_news/blob/87c07c403a6e97099e81ac4debf1e544a3fb22ae/coverage/fox_recovery.md) added 7,481 dates and set aside 550. That gives 37,400 before the early follow-up. Review new text assignments separately from the original website labels.
 
-Start with `dialogue.parquet` for text analysis. Extract `metadata.zip` and join `pages.csv` on `text_id` for source notices, program attribution, publication dates and experimental estimates of transcript extent. Use `coverage.csv` to include expected show-dates with no transcript.
+For the earlier *Special Report* comparison, download `fox-audit.zip`. Its `additions.csv` identifies 122 commercial documents on 111 additional Special Report dates in 2014–2015. Counting these references raises coverage from 377 to 488 of 522 scheduled weekdays. The supplement contains no commercial transcript text. The V3.3 comparison in `extended-coverage.csv` gives 22,981 of 46,744 dates.
 
-**Website transcript coverage is 48.93%.** Across 30 programs, 22,870 of 46,744 expected show-dates have at least one transcript or excerpt. The denominator includes possible preemptions. The [release guide](data/README.md#transcript-coverage) explains how to calculate coverage by show and period and how to interpret missing dates.
+For the original website collection, start with `dialogue.parquet`. Extract `metadata.zip` and join `pages.csv` on `text_id` for source notices, program attribution, publication dates and experimental estimates of transcript extent. Use `coverage.csv` to include expected show-dates with no transcript.
+
+**The original website collection covers about 49% of scheduled dates.** Across 30 programs, 22,870 of 46,744 expected show-dates have at least one transcript or excerpt. The denominator includes possible preemptions. The [release guide](data/README.md#transcript-coverage) explains how to calculate coverage by show and period and how to interpret missing dates.
 
 See [Fox News coverage by program and year](https://github.com/notnews/tv_news/blob/main/coverage/fox_news.md) for the contribution of each caption source and examples of reruns, schedule changes and disputed dates.
 
@@ -23,14 +25,15 @@ V3.2 added recovered dialogue, including transcripts published under ordinary st
 
 | Research question | Where to start | What to check |
 |---|---|---|
-| What did Fox publish? | [Website transcripts and excerpts](https://doi.org/10.5281/zenodo.25551634), 2003–2022. Join `dialogue.parquet` to `pages.csv` on `text_id`. | Several pages can cover parts of one show. Check `notice_label` and `extent` before treating a page as an episode. |
+| What text is available across sources? | [V3.5 selection](data/README.md#recovered-texts) and [program-year counts](https://github.com/notnews/tv_news/blob/87c07c403a6e97099e81ac4debf1e544a3fb22ae/coverage/fox_early.csv). | Count each program-date once. A match cannot establish the length or uniqueness of the episode. |
+| What did Fox publish? | [Website transcripts and excerpts](https://doi.org/10.5281/zenodo.25598030), 2003–2022. Join `dialogue.parquet` to `pages.csv` on `text_id`. | Several pages can cover parts of one show. Check `notice_label` and `extent` before treating a page as an episode. |
 | Which broadcasts might be missing? | Start with every row in `coverage.csv`, including zeros. [Program periods](data/program_periods.csv) define the expected schedule. | Count each expected show-date once. A preemption can leave an expected date with no broadcast. Use `recordings.csv` to investigate individual airings. |
 | Is there earlier caption evidence? | [UCLA / LACC](https://github.com/notnews/lacc#coverage), September 29, 2006 through February 29, 2012 for FOXNEWS. Filter `coverage/show_day.parquet` to `channel = 'FOXNEWS'` and `with_text > 0`. | Public counts identify 13,845 nonempty rows on 1,611 dates. The original captions are unavailable from that repo. Check program labels and dates before linking. |
 | What text accompanied a broadcast? | [Internet Archive TV News](https://archive.org/details/tvarchive) and [archive_news_cc](https://github.com/notnews/archive_news_cc), collected across networks in 2009–2023. Open `https://archive.org/details/<identifier>` using `recordings.csv`. | The [Archive indexes closed captions](https://ianews.wordpress.com/2014/04/01/introducing-the-new-tv-news-archive/). Captions can contain ads, lag, omissions and errors. Check audio for exact wording. [tv_ads](https://github.com/notnews/tv_ads) requires a suitable Fox ad index. |
 | When did a show air and who appeared on screen? | [Stanford Cable TV News Analyzer](https://tvnews.stanford.edu/data) from 2010 and [stanford_tv_news](https://github.com/notnews/stanford_tv_news) for video metadata and screen time. | Match Stanford's `archive_id` to the Archive `identifier`. Both use the same recordings. Count a shared ID once. Screen time does not establish who spoke. |
 | What stories aired on the evening news? | [Vanderbilt segment abstracts](https://github.com/notnews/vandy_tv_news_abstracts) and [our Fox Report check](data/README.md#what-vanderbilt-adds). | Dates are incomplete. Some entries are placeholders. Recent excerpts can corroborate program identity, but cannot establish full dialogue. |
 
-**Example for early Fox Report research.** LACC has text under `REPORTWITHSHEPARDSMITH` on 579 distinct dates before 2009. These are leads for locating broadcasts. A positive count alone establishes neither a complete episode nor a Fox website transcript.
+**Example for early Fox Report research.** LACC has text under `REPORTWITHSHEPARDSMITH` on 579 distinct dates before 2009. The [V3.5 file check](https://github.com/notnews/tv_news/blob/87c07c403a6e97099e81ac4debf1e544a3fb22ae/coverage/fox_early.md#why-fox-report-needs-another-source) found text for 694 of 719 scheduled weekdays but only one of 288 weekend dates from September 29, 2006 through July 1, 2009. The two comparisons cover different periods. The program schedule assumes daily broadcasts.
 
 **Example for language research.** The [July 11, 2011 recording of The Five](https://archive.org/details/FOXNEWS_20110711_210000_The_Five) starts with a caption credit to Closed Captioning Services. [Fox's debt segment](https://www.foxnews.com/transcript/the-five-takes-on-americas-debt-dilemma) carries a CQ-Roll Call copyright. For a comparison over time, hold the program and Eastern start hour fixed, match the same spoken passages, and compare each text with the audio where they disagree. Keep ads and speaker labels out of the language measure.
 
@@ -38,7 +41,7 @@ For comparisons across networks, use [CNN](https://github.com/notnews/cnn_transc
 
 ### Reading the website credits
 
-[Download the credit table](https://raw.githubusercontent.com/notnews/fox_news_transcripts/main/data/transcription_metadata.csv) and join it one-to-one to V3.2–V3.4 `pages.csv` on `text_id`. This GitHub companion covers the 25,568 website pages. The 122 external references in V3.3 are outside its scope.
+[Download the credit table](https://raw.githubusercontent.com/notnews/fox_news_transcripts/main/data/transcription_metadata.csv) and join it one-to-one to V3.2–V3.5 `pages.csv` on `text_id`. This GitHub companion covers the 25,568 website pages. The 122 external references in V3.3 are outside its scope.
 
 **These labels come from hand-written regular expressions and phrase searches.** All 25,568 pages have a row. We have spot-checked examples, but we have no estimate of how often the rules miss or misclassify credits or editing notices. Changes in Fox's page templates can look like changes in transcription practices.
 
@@ -63,7 +66,7 @@ This rule can miss a new name, a different spelling or a truncated footer. It ca
 
 The [collection and processing code](src/fox_news_transcripts/) lives in one Python package. Start with [discovery](src/fox_news_transcripts/discover.py), [collection](src/fox_news_transcripts/scrape.py), [dialogue classification](src/fox_news_transcripts/classify.py) or [duplicate detection](src/fox_news_transcripts/deduplicate.py). The [coverage rules](src/fox_news_transcripts/coverage.py) define expected dates. [Caption comparisons](src/fox_news_transcripts/captions.py) and [extent estimates](src/fox_news_transcripts/extent.py) describe how much of each program appears online.
 
-### Reproduce the website tables in V3.2–V3.4
+### Reproduce the website tables in V3.2–V3.5
 
 Readers with the data and both ZIP files can [regenerate eight tables](data/scripts.md) offline. The [data dictionary](data/README.md) describes how to join the files.
 
@@ -87,6 +90,7 @@ Git commit `1b3e60e22005d87c29256a4383cc15c4da99f9f4` preserves the earlier coll
 
 | Release | Files | Coverage | Count | DOI |
 |---|---|---|---|---|
+| V3.5 | V3.4 files plus recovered dialogue, captions, source indexes and program-date decisions | 2003–2022 and a separate 2022–2025 pilot | 38,003 dates with some text | [Zenodo](https://doi.org/10.5281/zenodo.25598030) |
 | V3.4 | V3.3 files plus caption inventory, gap tables, comparisons and transcription credits | 2003–2022 | 46,744 scheduled show-dates | [Zenodo](https://doi.org/10.5281/zenodo.25551634) |
 | V3.3 | V3.2 files plus the Special Report audit | 2003–2022 | 25,568 pages and 122 external references | [Zenodo](https://doi.org/10.5281/zenodo.25500505) |
 | V3.2 | Dated dialogue, schedule, recording references, coverage, summaries and scripts | 2003–2022 | 25,568 pages | [Zenodo](https://doi.org/10.5281/zenodo.25470631) |
@@ -121,6 +125,7 @@ Historical text files join on the URL's final path segment. Publication dates ca
 
 | Era | Method |
 |---|---|
+| V3.5 | Recover and attribute text, compare sources and flag repeats and partial coverage |
 | V3.4 | Document caption availability, quality and gaps by scheduled show-date |
 | V3.3 | Match Special Report references to previously uncovered weekdays |
 | V3.2 | Date website dialogue by broadcast and compare it with program schedules |
@@ -180,7 +185,7 @@ Run the relevant parser tests after code changes.
 
 ## Citation
 
-Use [CITATION.cff](CITATION.cff) for V3.4. Cite [Harvard Dataverse V2.1](https://doi.org/10.7910/DVN/Q2KIES) for historical files.
+Use [CITATION.cff](CITATION.cff) for V3.5. Cite [Harvard Dataverse V2.1](https://doi.org/10.7910/DVN/Q2KIES) for historical files.
 
 ## License
 
