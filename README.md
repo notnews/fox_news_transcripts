@@ -15,6 +15,8 @@ Start with `dialogue.parquet` for text analysis. Extract `metadata.zip` and join
 
 **Website transcript coverage is 48.93%.** Across 30 programs, 22,870 of 46,744 expected show-dates have at least one transcript or excerpt. The denominator includes possible preemptions. The [release guide](data/README.md#transcript-coverage) explains how to calculate coverage by show and period and how to interpret missing dates.
 
+See [Fox News coverage by program and year](https://github.com/notnews/tv_news/blob/main/coverage/fox_news.md) for the contribution of each caption source and examples of reruns, schedule changes and disputed dates.
+
 V3.2 added recovered dialogue, including transcripts published under ordinary story URLs, and changed the date window and table structure. For the 2003–2024 publication sample, recaps and caption files, use [V3.1](https://doi.org/10.5281/zenodo.25403767) and its [original documentation](https://github.com/notnews/fox_news_transcripts/blob/31be30ae6e6e373055bf47c6b8c6b0c433ad2bea/README.md).
 
 ## Which Fox News data should I use?
